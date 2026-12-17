@@ -17,7 +17,7 @@ h3{margin:0 0 10px;font-size:15px}.group{border-top:1px solid #edf1ee;padding:10
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tool{padding:9px 5px;text-align:center;background:#f8faf8}
 .tool b{display:block;font-size:20px}.hint{font-size:12px;color:#718077}
 .stage-wrap{min-width:0}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-#stage{width:100%;height:auto;display:block;background:#318653;border-radius:10px;touch-action:none;box-shadow:0 2px 8px #183d2b20}
+#stage{width:100%;height:auto;display:block;background:#fff;border:1px solid #d9e0dc;border-radius:10px;touch-action:none;box-shadow:0 2px 8px #183d2b12}
 .field-line{stroke:#fff;stroke-width:2;fill:none;opacity:.9}.player{cursor:grab}.player circle{stroke:#fff;stroke-width:2}.player text{font:bold 13px sans-serif;fill:white;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .object{cursor:grab}.selected{filter:drop-shadow(0 0 4px #ffe16b)}.route{stroke:#ffe16b;stroke-width:3;fill:none;marker-end:url(#arrow)}
 input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;margin:5px 0 10px;font:inherit}
@@ -42,7 +42,6 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <button class="tool" onclick="addRoute()"><b>➜</b>移动线路</button>
 <button class="tool" onclick="addObj('goal')"><b>🥅</b>球门</button>
 </div></div>
-<div class="group"><h3>场地类型</h3><select class="full" id="fieldType" onchange="drawField()"><option value="full">全场</option><option value="half">半场</option><option value="quarter">四分之一场</option><option value="blank">空白画布</option></select></div>
 <div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动场地中的元素可调整位置。点击元素后按 Delete 删除。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
 </aside>
 <section class="panel stage-wrap">
@@ -67,15 +66,8 @@ const svgNS='http://www.w3.org/2000/svg';let items=[],selected=null,attackNo=0,d
 const stage=document.getElementById('stage'),layer=document.getElementById('items');
 function snap(){history.push(JSON.stringify(items));if(history.length>30)history.shift()}
 function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
-function drawField(){let f=document.getElementById('field');f.innerHTML='';let type=document.getElementById('fieldType').value;if(type==='blank')return;
-let x=type==='quarter'?180:55,y=type==='quarter'?100:45,w=type==='quarter'?540:790,h=type==='half'?470:470;
-f.append(el('rect',{x,y,width:w,height:h,fill:'#318653',stroke:'white','stroke-width':3}));
-f.append(el('line',{x:x+w/2,y,x2:x+w/2,y2:y+h,class:'field-line'}));
-f.append(el('circle',{cx:x+w/2,cy:y+h/2,r:65,class:'field-line'}));
-f.append(el('circle',{cx:x+w/2,cy:y+h/2,r:3,fill:'white'}));
-[f,x].forEach(()=>{});
-if(type!=='quarter'){f.append(el('rect',{x:x,y:y+h*.28,width:115,height:h*.44,class:'field-line'}));f.append(el('rect',{x:x+w-115,y:y+h*.28,width:115,height:h*.44,class:'field-line'}));}
-}
+function drawField(){document.getElementById('field').innerHTML='';}
+
 function addPlayer(kind){snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,label:kind==='attack'?attackNo:kind==='defend'?defendNo:'GK'});render()}
 function addObj(kind){snap();items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,label:''});render()}
 function addRoute(){snap();items.push({id:Date.now()+Math.random(),kind:'route',x:200,y:280,x2:430,y2:210});render()}
@@ -95,7 +87,7 @@ stage.addEventListener('pointerup',()=>{if(drag)snap();drag=null});
 function deleteSelected(){if(selected!==null){snap();items=items.filter(o=>o.id!==selected);selected=null;render()}}
 function undo(){let s=history.pop();if(s){items=JSON.parse(s);render()}}
 document.addEventListener('keydown',e=>{if(e.key==='Delete')deleteSelected()});
-function saveLocal(){let data={items,attackNo,defendNo,page,title:title.value,goal:goal.value,method:method.value,coaching:coaching.value,duration:duration.value,fieldType:fieldType.value};localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';}
+function saveLocal(){let data={items,attackNo,defendNo,page,title:title.value,goal:goal.value,method:method.value,coaching:coaching.value,duration:duration.value};localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';}
 function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;pageNum.textContent=page;title.value='训练内容：新训练';goal.value='';method.value='';coaching.value='';duration.value=15;render()}
 function exportPpt(){alert('当前原型暂未接入完整的可编辑 PPT 导出。下一阶段可完善原生图形导出。')}
 drawField();render();

@@ -18,8 +18,14 @@ h3{margin:0 0 10px;font-size:15px}.group{border-top:1px solid #edf1ee;padding:10
 .tool b{display:block;font-size:20px}.hint{font-size:12px;color:#718077}
 .stage-wrap{min-width:0}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 #stage{width:100%;height:auto;display:block;background:#fff;border:1px solid #d9e0dc;border-radius:10px;touch-action:none;box-shadow:0 2px 8px #183d2b12}
-.field-line{stroke:#fff;stroke-width:2;fill:none;opacity:.9}.player{cursor:grab}.player circle{stroke:#fff;stroke-width:2}.player text{font:bold 13px sans-serif;fill:white;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
-.object{cursor:grab}.selected{filter:drop-shadow(0 0 4px #ffe16b)}.route{stroke:#ffe16b;stroke-width:3;fill:none;marker-end:url(#arrow)}
+.field-line{stroke:#fff;stroke-width:2;fill:none;opacity:.9}
+.object{cursor:grab;touch-action:none}.selected{filter:drop-shadow(0 0 4px #8aa7ff)}
+.symbol{color:#111;font-size:23px!important;font-weight:800}.keeper-symbol{font-size:18px!important}
+.route-preview{font-size:24px!important;color:#111}.route-preview.dashed{text-decoration:none}
+.goal-preview{font-size:23px!important;color:#111}
+.route{stroke:#111;stroke-width:3;fill:none;marker-end:url(#arrowSolid)}
+.route.run{stroke-dasharray:12 10;marker-end:url(#arrowDash)}
+#sizeControl{padding:0;margin:8px 0;width:100%;accent-color:#222}
 input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;margin:5px 0 10px;font:inherit}
 textarea{min-height:90px;resize:vertical}.full{width:100%}
 @media(max-width:850px){main{grid-template-columns:1fr}.tools{grid-template-columns:repeat(4,1fr)}}
@@ -33,21 +39,25 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <aside class="panel">
 <h3>战术图例</h3>
 <div class="group"><div class="tools">
-<button class="tool" onclick="addPlayer('attack')"><b>🔴</b>进攻队员</button>
-<button class="tool" onclick="addPlayer('defend')"><b>🔵</b>防守队员</button>
-<button class="tool" onclick="addPlayer('keeper')"><b>🟡</b>守门员</button>
+<button class="tool" onclick="addPlayer('attack')"><b class="symbol">X</b>进攻队员</button>
+<button class="tool" onclick="addPlayer('defend')"><b class="symbol">O</b>防守队员</button>
+<button class="tool" onclick="addPlayer('keeper')"><b class="symbol keeper-symbol">GK</b>守门员</button>
 <button class="tool" onclick="addObj('ball')"><b>⚽</b>足球</button>
 <button class="tool" onclick="addObj('cone')"><b>🔺</b>标志盘</button>
-<button class="tool" onclick="addObj('pole')"><b>▮</b>标志桶</button>
-<button class="tool" onclick="addRoute()"><b>➜</b>移动线路</button>
-<button class="tool" onclick="addObj('goal')"><b>🥅</b>球门</button>
+<button class="tool" onclick="addRoute('runRoute')"><b class="route-preview dashed">↝</b>球员移动</button>
+<button class="tool" onclick="addRoute('passRoute')"><b class="route-preview">→</b>射门／传球</button>
+<button class="tool" onclick="addObj('goal')"><b class="goal-preview">工</b>球门</button>
 </div></div>
-<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动场地中的元素可调整位置。点击元素后按 Delete 删除。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
+<div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
+<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可调整大小和旋转角度，按 Delete 删除。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
 </aside>
 <section class="panel stage-wrap">
 <div class="toolbar"><label>训练主题 <input id="title" value="训练内容：传接球与跑位" style="width:220px;margin:0 0 0 5px"></label><label>页码 <span id="pageNum">1</span></label></div>
 <svg id="stage" viewBox="0 0 900 560" aria-label="足球战术画布">
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#ffe16b"/></marker></defs>
+<defs>
+<marker id="arrowSolid" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" fill="#111"/></marker>
+<marker id="arrowDash" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" fill="#111"/></marker>
+</defs>
 <g id="field"></g><g id="items"></g>
 </svg>
 </section>
@@ -62,34 +72,125 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 </aside>
 </main>
 <script>
-const svgNS='http://www.w3.org/2000/svg';let items=[],selected=null,attackNo=0,defendNo=0,history=[],page=1;
+const svgNS='http://www.w3.org/2000/svg';
+let items=[],selected=null,attackNo=0,defendNo=0,history=[],page=1,drag=null;
 const stage=document.getElementById('stage'),layer=document.getElementById('items');
-function snap(){history.push(JSON.stringify(items));if(history.length>30)history.shift()}
+
+function snap(){history.push(JSON.stringify({items,attackNo,defendNo}));if(history.length>40)history.shift()}
 function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
 function drawField(){document.getElementById('field').innerHTML='';}
-
-function addPlayer(kind){snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,label:kind==='attack'?attackNo:kind==='defend'?defendNo:'GK'});render()}
-function addObj(kind){snap();items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,label:''});render()}
-function addRoute(){snap();items.push({id:Date.now()+Math.random(),kind:'route',x:200,y:280,x2:430,y2:210});render()}
-function render(){layer.innerHTML='';items.forEach(o=>{let g=el('g',{class:'object '+(selected===o.id?'selected':''),transform:`translate(${o.x},${o.y})`,'data-id':o.id});
-if(['attack','defend','keeper'].includes(o.kind)){let c=o.kind==='attack'?'#d83d3d':o.kind==='defend'?'#2866bd':'#e5b92e';g.append(el('circle',{r:19,fill:c}));let t=el('text',{y:1});t.textContent=o.label;g.append(t)}
-else if(o.kind==='ball'){g.append(el('circle',{r:12,fill:'white',stroke:'#222','stroke-width':2}));let t=el('text',{y:4,fill:'#222'});t.textContent='⚽';g.append(t)}
-else if(o.kind==='cone'){g.append(el('path',{d:'M0 -17 L15 13 L-15 13 Z',fill:'#ff8a24',stroke:'white','stroke-width':2}))}
-else if(o.kind==='pole'){g.append(el('rect',{x:-7,y:-22,width:14,height:44,rx:3,fill:'#f2d13d',stroke:'white','stroke-width':2}))}
-else if(o.kind==='goal'){g.append(el('rect',{x:-28,y:-15,width:56,height:30,fill:'none',stroke:'white','stroke-width':4}));}
-else if(o.kind==='route'){g.setAttribute('transform',`translate(0,0)`);g.append(el('path',{d:`M${o.x} ${o.y} L${o.x2} ${o.y2}`,class:'route'}));}
-if(o.kind!=='route')layer.append(g);else layer.append(g);
-});}
-let drag=null;
-stage.addEventListener('pointerdown',e=>{let g=e.target.closest('[data-id]');if(!g)return;let id=Number(g.getAttribute('data-id'));let o=items.find(a=>a.id===id);if(!o)return;selected=id;drag={o};stage.setPointerCapture(e.pointerId);render()});
-stage.addEventListener('pointermove',e=>{if(!drag)return;let p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;let q=p.matrixTransform(stage.getScreenCTM().inverse());drag.o.x=q.x;drag.o.y=q.y;render()});
-stage.addEventListener('pointerup',()=>{if(drag)snap();drag=null});
+function addPlayer(kind){
+ snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;
+ items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,label:kind==='attack'?'X':kind==='defend'?'O':'GK'});selected=items[items.length-1].id;render();
+}
+function addObj(kind){
+ snap();items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,label:''});selected=items[items.length-1].id;render();
+}
+function addRoute(kind){
+ snap();items.push({id:Date.now()+Math.random(),kind,x:260,y:280,x2:240,y2:0,size:1,rotation:0});selected=items[items.length-1].id;render();
+}
+function render(){
+ layer.innerHTML='';
+ items.forEach(o=>{
+  const g=el('g',{class:'object '+(selected===o.id?'selected':''),transform:`translate(${o.x},${o.y}) rotate(${o.rotation||0}) scale(${o.size||1})`,'data-id':o.id});
+  if(['attack','defend','keeper'].includes(o.kind)){
+   const t=el('text',{x:0,y:1,fill:'#111','font-size':o.kind==='keeper'?19:25,'font-weight':'800','text-anchor':'middle','dominant-baseline':'middle'});
+   t.textContent=o.label;g.append(t);
+  } else if(o.kind==='ball'){
+   g.append(el('circle',{r:12,fill:'white',stroke:'#222','stroke-width':2}));
+   const t=el('text',{y:4,fill:'#222','font-size':15,'text-anchor':'middle'});t.textContent='⚽';g.append(t);
+  } else if(o.kind==='cone'){
+   g.append(el('path',{d:'M0 -17 L15 13 L-15 13 Z',fill:'#ff8a24',stroke:'white','stroke-width':2}));
+  } else if(o.kind==='goal'){
+   // 按用户提供的俯视图例制作：一条横线，两端各有短竖线，黑色工字形。
+   g.append(el('path',{d:'M-30 0 H30 M-30 -15 V15 M30 -15 V15',fill:'none',stroke:'#111','stroke-width':4,'stroke-linecap':'square'}));
+  } else if(o.kind==='passRoute'||o.kind==='runRoute'){
+   const isRun=o.kind==='runRoute';
+   const endX=o.x2??220, endY=o.y2??0;
+   // 线段和箭头头部分开绘制，确保移动线路一定是明显虚线箭头。
+   const shaft=el('path',{
+    d:`M0 0 L${endX} ${endY}`,
+    fill:'none',stroke:'#111','stroke-width':3,
+    'stroke-linecap':'butt',
+    'stroke-dasharray':isRun?'14 11':'none'
+   });
+   g.append(shaft);
+   const angle=Math.atan2(endY,endX), headLength=15, spread=0.58;
+   const bx=endX-headLength*Math.cos(angle), by=endY-headLength*Math.sin(angle);
+   const leftX=bx+headLength*spread*Math.sin(angle);
+   const leftY=by-headLength*spread*-Math.cos(angle);
+   const rightX=bx-headLength*spread*Math.sin(angle);
+   const rightY=by+headLength*spread*Math.cos(angle);
+   g.append(el('path',{
+    d:`M${leftX} ${leftY} L${endX} ${endY} L${rightX} ${rightY}`,
+    fill:'none',stroke:'#111','stroke-width':3,
+    'stroke-linecap':'round','stroke-linejoin':'round'
+   }));
+  }
+  if(selected===o.id){
+   let minX=-24,minY=-24,maxX=24,maxY=24;
+   if(o.kind==='goal'){minX=-38;maxX=38;minY=-23;maxY=23;}
+   if(o.kind==='ball'){minX=-18;maxX=18;minY=-18;maxY=18;}
+   if(o.kind==='cone'){minX=-20;maxX=20;minY=-22;maxY=18;}
+   if(o.kind==='passRoute'||o.kind==='runRoute'){
+    const ex=o.x2??220,ey=o.y2??0;
+    minX=Math.min(0,ex)-10;maxX=Math.max(0,ex)+10;
+    minY=Math.min(0,ey)-10;maxY=Math.max(0,ey)+10;
+   }
+   const cx=(minX+maxX)/2, top=minY-28, hx=maxX+12, hy=maxY+12;
+   g.append(el('rect',{x:minX-7,y:minY-7,width:maxX-minX+14,height:maxY-minY+14,fill:'none',stroke:'#3978db','stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'}));
+   g.append(el('path',{d:`M${cx} ${minY-7} L${cx} ${top}`,stroke:'#3978db','stroke-width':1.5,fill:'none','pointer-events':'none'}));
+   g.append(el('circle',{cx,cy:top,r:6,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'rotate',class:'edit-handle'}));
+   g.append(el('circle',{cx:hx,cy:hy,r:7,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'resize',class:'edit-handle'}));
+  }
+  layer.append(g);
+ });
+}
+function pointerPoint(e){let p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())}
+stage.addEventListener('pointerdown',e=>{
+ const handle=e.target.closest('[data-handle]');
+ const g=e.target.closest('[data-id]');
+ if(!g)return;
+ const id=Number(g.getAttribute('data-id')),o=items.find(a=>a.id===id);if(!o)return;
+ selected=id;const pt=pointerPoint(e);
+ if(handle){
+  const center={x:o.x,y:o.y};
+  const angle=Math.atan2(pt.y-center.y,pt.x-center.x);
+  const distance=Math.hypot(pt.x-center.x,pt.y-center.y)||1;
+  drag={o,mode:handle.getAttribute('data-handle'),startAngle:angle,startDistance:distance,startRotation:o.rotation||0,startSize:o.size||1};
+ }else{
+  drag={o,mode:'move',dx:pt.x-o.x,dy:pt.y-o.y};
+ }
+ stage.setPointerCapture(e.pointerId);render();e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ const pt=pointerPoint(e);
+ if(drag.mode==='move'){
+  drag.o.x=pt.x-drag.dx;drag.o.y=pt.y-drag.dy;
+ }else if(drag.mode==='resize'){
+  const d=Math.hypot(pt.x-drag.o.x,pt.y-drag.o.y);
+  drag.o.size=Math.max(.35,Math.min(3,drag.startSize*d/drag.startDistance));
+ }else if(drag.mode==='rotate'){
+  const angle=Math.atan2(pt.y-drag.o.y,pt.x-drag.o.x);
+  let deg=drag.startRotation+(angle-drag.startAngle)*180/Math.PI;
+  drag.o.rotation=((deg+180)%360+360)%360-180;
+ }
+ render();
+});
+stage.addEventListener('pointerup',()=>{if(drag){snap();drag=null}});
+stage.addEventListener('pointercancel',()=>{if(drag){snap();drag=null}});
 function deleteSelected(){if(selected!==null){snap();items=items.filter(o=>o.id!==selected);selected=null;render()}}
-function undo(){let s=history.pop();if(s){items=JSON.parse(s);render()}}
-document.addEventListener('keydown',e=>{if(e.key==='Delete')deleteSelected()});
-function saveLocal(){let data={items,attackNo,defendNo,page,title:title.value,goal:goal.value,method:method.value,coaching:coaching.value,duration:duration.value};localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';}
+function undo(){
+ const state=history.pop();if(state){const parsed=JSON.parse(state);items=Array.isArray(parsed)?parsed:parsed.items; if(!Array.isArray(parsed)){attackNo=parsed.attackNo||0;defendNo=parsed.defendNo||0;}selected=null;render()}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}});
+function saveLocal(){
+ let data={items,attackNo,defendNo,page,title:title.value,goal:goal.value,method:method.value,coaching:coaching.value,duration:duration.value};
+ localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';
+}
 function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;pageNum.textContent=page;title.value='训练内容：新训练';goal.value='';method.value='';coaching.value='';duration.value=15;render()}
-function exportPpt(){alert('当前原型暂未接入完整的可编辑 PPT 导出。下一阶段可完善原生图形导出。')}
+function exportPpt(){alert('当前版本暂未接入真正可编辑的 PPT 导出功能。')}
 drawField();render();
 </script>
 </body></html>

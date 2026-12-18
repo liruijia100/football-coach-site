@@ -55,6 +55,8 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <button class="tool" data-action="addObj" data-value="circle"><b>○</b>圆形</button>
 <button class="tool" data-action="addObj" data-value="dimension"><b>↔</b>场区尺寸</button>
 <button class="tool" data-action="addObj" data-value="straightLine"><b>―</b>直线</button>
+<button class="tool" data-action="addObj" data-value="jdSymbol"><b>JD</b>JD（方框）</button>
+<button class="tool" data-action="addObj" data-value="dbSymbol"><b>dB</b>dB（圆圈）</button>
 </div></div>
 <div class="group"><h3>选择窗格</h3><p class="hint">新增图例会自动寻找没有被占用的位置，避免完全遮挡已有图例；也可通过下方列表准确选择对象。</p><div id="objectList"></div></div>
 
@@ -101,6 +103,8 @@ function localObjectBounds(o){
  else if(o.kind==='goal'){x1=-38;y1=-23;x2=38;y2=23;}
  else if(o.kind==='rectangle'){x1=-(o.w||90)/2-5;y1=-(o.h||60)/2-5;x2=(o.w||90)/2+5;y2=(o.h||60)/2+5;}
  else if(o.kind==='circle'){x1=-31;y1=-31;x2=31;y2=31;}
+ else if(o.kind==='jdSymbol'){x1=-48;y1=-38;x2=48;y2=38;}
+ else if(o.kind==='dbSymbol'){x1=-43;y1=-43;x2=43;y2=43;}
  else if(o.kind==='straightLine'){x1=-(o.length||180)/2-8;x2=(o.length||180)/2+8;y1=-12;y2=12;}
  else if(o.kind==='dimension'){x1=-(o.length||260)/2-8;x2=(o.length||260)/2+8;y1=-24;y2=24;}
  else if(o.kind==='passRoute'||o.kind==='runRoute'){
@@ -255,6 +259,13 @@ function render(){
    g.append(el('rect',{x:-(o.w||90)/2,y:-(o.h||60)/2,width:o.w||90,height:o.h||60,rx:1,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
   } else if(o.kind==='circle'){
    g.append(el('circle',{cx:0,cy:0,r:24,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
+  } else if(o.kind==='jdSymbol'){
+   g.append(el('rect',{x:-45,y:-34,width:90,height:68,rx:2,fill:'#fff',stroke:'#111','stroke-width':2.2}));
+   const j=el('text',{x:-13,y:10,fill:'#111','font-size':47,'font-family':'Georgia,serif','font-weight':'500','text-anchor':'middle','dominant-baseline':'middle'});j.textContent='J';g.append(j);
+   const d=el('text',{x:19,y:10,fill:'#111','font-size':43,'font-family':'Georgia,serif','font-weight':'500','text-anchor':'middle','dominant-baseline':'middle'});d.textContent='D';g.append(d);
+  } else if(o.kind==='dbSymbol'){
+   g.append(el('circle',{cx:0,cy:0,r:39,fill:'#fff',stroke:'#111','stroke-width':2.2}));
+   const db=el('text',{x:0,y:5,fill:'#111','font-size':48,'font-family':'Georgia,serif','font-weight':'500','text-anchor':'middle','dominant-baseline':'middle'});db.textContent='dB';g.append(db);
   } else if(o.kind==='straightLine'){
    const half=(o.length||180)/2;
    g.append(el('line',{x1:-half,y1:0,x2:half,y2:0,stroke:'#111','stroke-width':2.5,'stroke-linecap':'butt'}));
@@ -293,6 +304,8 @@ function render(){
    if(o.kind==='cone'){minX=-20;maxX=20;minY=-22;maxY=18;}
    if(o.kind==='rectangle'){minX=-(o.w||90)/2-7;maxX=(o.w||90)/2+7;minY=-(o.h||60)/2-7;maxY=(o.h||60)/2+7;}
    if(o.kind==='circle'){minX=-31;maxX=31;minY=-31;maxY=31;}
+   if(o.kind==='jdSymbol'){minX=-50;maxX=50;minY=-40;maxY=40;}
+   if(o.kind==='dbSymbol'){minX=-45;maxX=45;minY=-45;maxY=45;}
    if(o.kind==='straightLine'){minX=-(o.length||180)/2-5;maxX=(o.length||180)/2+5;minY=-9;maxY=9;}
    if(o.kind==='dimension'){minX=-(o.length||260)/2-5;maxX=(o.length||260)/2+5;minY=-22;maxY=22;}
    if(o.kind==='passRoute'||o.kind==='runRoute'){
@@ -302,10 +315,12 @@ function render(){
    }
    const cx=(minX+maxX)/2, top=minY-28, hx=maxX+12, hy=maxY+12;
    g.append(el('rect',{x:minX-7,y:minY-7,width:maxX-minX+14,height:maxY-minY+14,fill:'none',stroke:'#3978db','stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'}));
-   if(['straightLine','dimension','passRoute','runRoute'].includes(o.kind)){
+   if(['straightLine','dimension','passRoute','runRoute','jdSymbol','dbSymbol'].includes(o.kind)){
     // 单一端点控制柄：向外/向内拖动同时调整长度/大小，绕中心转动同时调整角度。
-    let ex=(o.kind==='straightLine'||o.kind==='dimension')?(o.length||180)/2:(o.x2??240);
-    let ey=(o.kind==='straightLine'||o.kind==='dimension')?0:(o.y2??0);
+    let ex=(o.kind==='straightLine'||o.kind==='dimension')?(o.length||180)/2:
+      (o.kind==='jdSymbol'?50:o.kind==='dbSymbol'?45:(o.x2??240));
+    let ey=(o.kind==='straightLine'||o.kind==='dimension')?0:
+      (o.kind==='jdSymbol'?-40:o.kind==='dbSymbol'?-45:(o.y2??0));
     g.append(el('circle',{cx:ex,cy:ey,r:9,fill:'#fff',stroke:'#2463c5','stroke-width':2.5,'data-handle':'combined',class:'edit-handle'}));
    }else{
     g.append(el('path',{d:`M${cx} ${minY-7} L${cx} ${top}`,stroke:'#3978db','stroke-width':1.5,fill:'none','pointer-events':'none'}));
@@ -319,7 +334,7 @@ function render(){
  renderObjectList();
  renderInfoPanel();
 }
-function objectLabel(o){return ({attack:'进攻队员 '+(o.label||''),defend:'防守队员 '+(o.label||''),keeper:'守门员',ball:'足球',cone:'标志盘',goal:'球门',rectangle:'矩形',circle:'圆形',dimension:'场区尺寸标注 '+(o.label||''),straightLine:'直线',passRoute:'传球／射门路线',runRoute:'跑动路线'})[o.kind]||o.kind;}
+function objectLabel(o){return ({jdSymbol:'JD（方框）',dbSymbol:'dB（圆圈）',attack:'进攻队员 '+(o.label||''),defend:'防守队员 '+(o.label||''),keeper:'守门员',ball:'足球',cone:'标志盘',goal:'球门',rectangle:'矩形',circle:'圆形',dimension:'场区尺寸标注 '+(o.label||''),straightLine:'直线',passRoute:'传球／射门路线',runRoute:'跑动路线'})[o.kind]||o.kind;}
 let dimensionEditingId=null;
 function renderObjectList(){const textInput=document.getElementById('objectText');const current=items.find(o=>o.id===selected);if(current&&current.kind==='dimension')dimensionEditingId=current.id;if(textInput){textInput.disabled=false;textInput.placeholder=current&&current.kind==='dimension'?'输入尺寸文字，例如：30m':'请先选中场区尺寸图例';if(document.activeElement!==textInput)textInput.value=current&&current.kind==='dimension'?(current.label||''):'';}const box=document.getElementById('objectList');if(!box)return;box.innerHTML='';if(!items.length){box.innerHTML='<div class="hint">暂无对象</div>';return;}items.slice().reverse().forEach((o,reverseIndex)=>{const row=document.createElement('div');row.className='object-row'+(selected===o.id?' active':'');const name=document.createElement('button');name.className='object-name';name.textContent=`${items.length-reverseIndex}. ${objectLabel(o)}`;name.title=objectLabel(o)+'（点击选择）';name.addEventListener('click',()=>{selected=o.id;if(o.kind==='dimension')dimensionEditingId=o.id;render();const active=document.querySelector('#objectList .object-row.active');if(active)active.scrollIntoView({block:'nearest'});});const vis=document.createElement('button');vis.className='mini';vis.textContent=o.hidden?'显示':'隐藏';vis.addEventListener('click',()=>{snap();o.hidden=!o.hidden;render()});const lock=document.createElement('button');lock.className='mini';lock.textContent=o.locked?'解锁':'锁定';lock.addEventListener('click',()=>{snap();o.locked=!o.locked;render()});const up=document.createElement('button');up.className='mini';up.textContent='↑';up.addEventListener('click',()=>moveLayer(o.id,1));const down=document.createElement('button');down.className='mini';down.textContent='↓';down.addEventListener('click',()=>moveLayer(o.id,-1));row.append(name,vis,lock,up,down);box.append(row);});const active=box.querySelector('.object-row.active');if(active)requestAnimationFrame(()=>active.scrollIntoView({block:'nearest',inline:'nearest'}));}
 function moveLayer(id,delta){const i=items.findIndex(o=>o.id===id),j=Math.max(0,Math.min(items.length-1,i+delta));if(i<0||i===j)return;snap();const [o]=items.splice(i,1);items.splice(j,0,o);selected=id;render();}
@@ -539,8 +554,15 @@ async function exportPptInternal(){
       addSegment(slide,o,[30,-15],[30,15],{width:2.4});
     }else if(o.kind==='rectangle'){
       shape(pptx.ShapeType.rect||'rect',o.w||90,o.h||60,{fill:{color:'FFFFFF',transparency:100},line:{color:'111111',width:.8}});
-    }else if(o.kind==='circle'){
+     }else if(o.kind==='circle'){
       shape(pptx.ShapeType.ellipse||'ellipse',48,48,{fill:{color:'FFFFFF',transparency:100},line:{color:'111111',width:.8}});
+    }else if(o.kind==='jdSymbol'){
+      shape(pptx.ShapeType.rect||'rect',90,68,{fill:{color:'FFFFFF'},line:{color:'111111',width:1.6}});
+      addLocalText(slide,o,'J',-13,1,31,58,{fontSize:31,bold:false});
+      addLocalText(slide,o,'D',20,1,34,56,{fontSize:29,bold:false});
+    }else if(o.kind==='dbSymbol'){
+      shape(pptx.ShapeType.ellipse||'ellipse',78,78,{fill:{color:'FFFFFF'},line:{color:'111111',width:1.6}});
+      addLocalText(slide,o,'dB',0,2,62,58,{fontSize:32,bold:false});
     }else if(o.kind==='straightLine'){
       const h=(o.length||180)/2;addSegment(slide,o,[-h,0],[h,0],{width:1.8});
     }else if(o.kind==='dimension'){

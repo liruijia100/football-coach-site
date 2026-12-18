@@ -84,7 +84,7 @@ function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entri
 function drawField(){document.getElementById('field').innerHTML='';}
 function addPlayer(kind){
  snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;
- const label=kind==='attack'?`X${attackNo}`:kind==='defend'?`O${defendNo}`:'GK';
+ const label=kind==='attack'?`X${attackNo}`:kind==='defend'?String(defendNo).padStart(2,'0'):'GK';
  items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,rotation:0,label});selected=items[items.length-1].id;render();
 }
 function addObj(kind){
@@ -197,21 +197,23 @@ function undo(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}});
 function saveLocal(){
- let data={items,attackNo,defendNo,page,title:title.value,goal:goal.value,method:method.value,coaching:coaching.value,duration:duration.value};
- localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';
+ const titleEl=document.getElementById('title'), goalEl=document.getElementById('goal'), methodEl=document.getElementById('method'), coachingEl=document.getElementById('coaching'), durationEl=document.getElementById('duration');
+ const data={items,attackNo,defendNo,page,title:titleEl.value,goal:goalEl.value,method:methodEl.value,coaching:coachingEl.value,duration:durationEl.value};
+ localStorage.setItem('footballLessonDraft',JSON.stringify(data));document.getElementById('status').textContent='已保存到本机浏览器。';
 }
-function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;pageNum.textContent=page;title.value='训练内容：新训练';goal.value='';method.value='';coaching.value='';duration.value=15;render()}
+function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;document.getElementById('pageNum').textContent=page;document.getElementById('title').value='训练内容：新训练';document.getElementById('goal').value='';document.getElementById('method').value='';document.getElementById('coaching').value='';document.getElementById('duration').value=15;render()}
 
-async async function exportPpt(){
- if(typeof pptxgen === 'undefined'){
+async function exportPpt(){
+ const titleEl=document.getElementById('title');
+ if(typeof window.pptxgen === 'undefined'){
   alert('PPT 导出组件未能加载。请确认网络连接后刷新页面再试。');
   return;
  }
- const pptx=new pptxgen();
+ const pptx=new window.pptxgen();
  pptx.layout='LAYOUT_WIDE';
  pptx.author='足球教练员教案制作工具';
  pptx.subject='可编辑足球训练教案';
- pptx.title=title.value||'足球训练教案';
+ pptx.title=titleEl.value||'足球训练教案';
  pptx.company='足球教练员教案制作工具';
  pptx.lang='zh-CN';
  const slide=pptx.addSlide();
@@ -226,7 +228,7 @@ async async function exportPpt(){
   breakLine:false,fit:'shrink',valign:'mid',...opts
  });
  // Title and training details remain editable text boxes.
- addText(title.value||'足球训练教案',0.45,0.12,12.3,0.34,{fontSize:20,bold:true});
+ addText(titleEl.value||'足球训练教案',0.45,0.12,12.3,0.34,{fontSize:20,bold:true});
  // Draw a subtle editable pitch frame.
  slide.addShape(pptx.ShapeType.rect,{x:left,y:top,w:fieldW,h:fieldH,line:{color:'B8C2BC',width:0.8},fill:{color:'FFFFFF',transparency:100}});
  // Convert each canvas object into native PowerPoint elements.
@@ -259,10 +261,10 @@ async async function exportPpt(){
  const tx=8.05, tw=4.85;
  let yy=0.75;
  const sections=[
-  ['训练目标',goal.value],
-  ['组织方法',method.value],
-  ['指导要点',coaching.value],
-  ['训练时间',duration.value?`${duration.value} 分钟`:'' ]
+  ['训练目标',document.getElementById('goal').value],
+  ['组织方法',document.getElementById('method').value],
+  ['指导要点',document.getElementById('coaching').value],
+  ['训练时间',document.getElementById('duration').value?`${document.getElementById('duration').value} 分钟`:'' ]
  ];
  for(const [heading,body] of sections){
   addText(heading,tx,yy,tw,0.28,{fontSize:15,bold:true});
@@ -275,8 +277,8 @@ async async function exportPpt(){
  }
  addText('提示：本 PPT 中的队员、图形、路线和文字均为独立 PowerPoint 元素，可继续编辑。',8.05,6.85,4.9,0.38,{fontSize:9,color:'666666',valign:'top'});
  try{
-  await pptx.writeFile({fileName:(title.value||'足球训练教案').replace(/[\\/:*?"<>|]/g,'_')+'.pptx'});
-  status.textContent='已导出可编辑 PPT。可在 PowerPoint 中分别选中队员、图形、路线和文字进行修改。';
+  await pptx.writeFile({fileName:(titleEl.value||'足球训练教案').replace(/[\\/:*?"<>|]/g,'_')+'.pptx'});
+  document.getElementById('status').textContent='已导出可编辑 PPT。可在 PowerPoint 中分别选中队员、图形、路线和文字进行修改。';
  }catch(err){
   console.error(err);
   alert('导出失败，请刷新页面后重试。');

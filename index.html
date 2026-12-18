@@ -30,6 +30,7 @@ input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius
 textarea{min-height:90px;resize:vertical}.full{width:100%}
 @media(max-width:850px){main{grid-template-columns:1fr}.tools{grid-template-columns:repeat(4,1fr)}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 </head>
 <body>
 <header><strong>⚽ 足球教练员教案制作工具</strong><div class="actions">
@@ -50,8 +51,8 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <button class="tool" onclick="addObj('rectangle')"><b>▭</b>矩形</button>
 <button class="tool" onclick="addObj('circle')"><b>○</b>圆形</button>
 </div></div>
-<div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
-<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可调整大小和旋转角度，按 Delete 删除。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
+<div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小（可缩小至 20%，放大至 1500%）；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
+<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可自由缩放（20%–1500%）和旋转，按 Delete 删除。矩形、圆形导出后仍是独立可编辑图形。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
 </aside>
 <section class="panel stage-wrap">
 <div class="toolbar"><label>训练主题 <input id="title" value="训练内容：传接球与跑位" style="width:220px;margin:0 0 0 5px"></label><label>页码 <span id="pageNum">1</span></label></div>
@@ -83,7 +84,7 @@ function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entri
 function drawField(){document.getElementById('field').innerHTML='';}
 function addPlayer(kind){
  snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;
- const label=kind==='attack'?String(attackNo):kind==='defend'?String(defendNo):'GK';
+ const label=kind==='attack'?`X${attackNo}`:kind==='defend'?`O${defendNo}`:'GK';
  items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,rotation:0,label});selected=items[items.length-1].id;render();
 }
 function addObj(kind){
@@ -108,9 +109,9 @@ function render(){
    // 俯视球门：横线与两端短竖线。
    g.append(el('path',{d:'M-30 0 H30 M-30 -15 V15 M30 -15 V15',fill:'none',stroke:'#111','stroke-width':4,'stroke-linecap':'square'}));
   } else if(o.kind==='rectangle'){
-   g.append(el('rect',{x:-30,y:-20,width:60,height:40,rx:1,fill:'#fff',stroke:'#111','stroke-width':3}));
+   g.append(el('rect',{x:-30,y:-20,width:60,height:40,rx:1,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
   } else if(o.kind==='circle'){
-   g.append(el('circle',{cx:0,cy:0,r:24,fill:'#fff',stroke:'#111','stroke-width':3}));
+   g.append(el('circle',{cx:0,cy:0,r:24,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
   } else if(o.kind==='passRoute'||o.kind==='runRoute'){
    const isRun=o.kind==='runRoute';
    const endX=o.x2??220, endY=o.y2??0;
@@ -180,7 +181,7 @@ stage.addEventListener('pointermove',e=>{
   drag.o.x=pt.x-drag.dx;drag.o.y=pt.y-drag.dy;
  }else if(drag.mode==='resize'){
   const d=Math.hypot(pt.x-drag.o.x,pt.y-drag.o.y);
-  drag.o.size=Math.max(.35,Math.min(3,drag.startSize*d/drag.startDistance));
+  drag.o.size=Math.max(.2,Math.min(15,drag.startSize*d/drag.startDistance));
  }else if(drag.mode==='rotate'){
   const angle=Math.atan2(pt.y-drag.o.y,pt.x-drag.o.x);
   let deg=drag.startRotation+(angle-drag.startAngle)*180/Math.PI;
@@ -200,7 +201,88 @@ function saveLocal(){
  localStorage.setItem('footballLessonDraft',JSON.stringify(data));status.textContent='已保存到本机浏览器。';
 }
 function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;pageNum.textContent=page;title.value='训练内容：新训练';goal.value='';method.value='';coaching.value='';duration.value=15;render()}
-function exportPpt(){alert('当前版本暂未接入真正可编辑的 PPT 导出功能。')}
+
+async async function exportPpt(){
+ if(typeof pptxgen === 'undefined'){
+  alert('PPT 导出组件未能加载。请确认网络连接后刷新页面再试。');
+  return;
+ }
+ const pptx=new pptxgen();
+ pptx.layout='LAYOUT_WIDE';
+ pptx.author='足球教练员教案制作工具';
+ pptx.subject='可编辑足球训练教案';
+ pptx.title=title.value||'足球训练教案';
+ pptx.company='足球教练员教案制作工具';
+ pptx.lang='zh-CN';
+ const slide=pptx.addSlide();
+ slide.background={color:'FFFFFF'};
+ const SW=13.333, SH=7.5;
+ const left=0.35, top=0.55, fieldW=7.25, fieldH=5.9;
+ const sx=fieldW/900, sy=fieldH/560, scale=Math.min(sx,sy);
+ const X=v=>left+v*scale, Y=v=>top+v*scale, S=v=>v*scale;
+ const addText=(txt,x,y,w,h,opts={})=>slide.addText(String(txt??''),{
+  x,y,w,h,fontFace:'Microsoft YaHei',fontSize:opts.fontSize||14,
+  color:opts.color||'111111',bold:!!opts.bold,margin:0,
+  breakLine:false,fit:'shrink',valign:'mid',...opts
+ });
+ // Title and training details remain editable text boxes.
+ addText(title.value||'足球训练教案',0.45,0.12,12.3,0.34,{fontSize:20,bold:true});
+ // Draw a subtle editable pitch frame.
+ slide.addShape(pptx.ShapeType.rect,{x:left,y:top,w:fieldW,h:fieldH,line:{color:'B8C2BC',width:0.8},fill:{color:'FFFFFF',transparency:100}});
+ // Convert each canvas object into native PowerPoint elements.
+ for(const o of items){
+  const cx=X(o.x), cy=Y(o.y), k=o.size||1;
+  const px=v=>S(v*k), py=v=>S(v*k);
+  const rot=o.rotation||0;
+  const line={color:'222222',width:1.0};
+  if(['attack','defend','keeper'].includes(o.kind)){
+   addText(o.label||'',cx-0.42*k,cy-0.22*k,0.84*k,0.44*k,{fontSize:(o.kind==='keeper'?16:18)*k,bold:true,align:'center',rotate:rot});
+  }else if(o.kind==='rectangle'){
+   slide.addShape(pptx.ShapeType.rect,{x:cx-px(30),y:cy-py(20),w:px(60),h:py(40),rotate:rot,line:{color:'222222',width:0.6},fill:{color:'FFFFFF',transparency:100}});
+  }else if(o.kind==='circle'){
+   slide.addShape(pptx.ShapeType.ellipse,{x:cx-px(24),y:cy-py(24),w:px(48),h:py(48),rotate:rot,line:{color:'222222',width:0.6},fill:{color:'FFFFFF',transparency:100}});
+  }else if(o.kind==='ball'){
+   slide.addShape(pptx.ShapeType.ellipse,{x:cx-px(12),y:cy-py(12),w:px(24),h:py(24),line:{color:'222222',width:1},fill:{color:'FFFFFF'}});
+   addText('⚽',cx-px(12),cy-py(11),px(24),py(22),{fontSize:12*k,align:'center'});
+  }else if(o.kind==='cone'){
+   slide.addShape(pptx.ShapeType.chevron,{x:cx-px(12),y:cy-py(14),w:px(24),h:py(28),rotate:rot,line:{color:'E87518',width:0.8},fill:{color:'F5A04C'}});
+  }else if(o.kind==='goal'){
+   slide.addShape(pptx.ShapeType.line,{x:cx-px(30),y:cy,w:px(60),h:0,line:{color:'222222',width:1.2}});
+   slide.addShape(pptx.ShapeType.line,{x:cx-px(30),y:cy-py(15),w:0,h:py(30),line:{color:'222222',width:1.2}});
+   slide.addShape(pptx.ShapeType.line,{x:cx+px(30),y:cy-py(15),w:0,h:py(30),line:{color:'222222',width:1.2}});
+  }else if(o.kind==='passRoute'||o.kind==='runRoute'){
+   const ex=o.x2??220, ey=o.y2??0;
+   slide.addShape(pptx.ShapeType.line,{x:cx,y:cy,w:S(ex*k),h:S(ey*k),line:{color:'222222',width:1.2,dash:o.kind==='runRoute'?'dash':'solid',endArrowType:'triangle'}});
+  }
+ }
+ // Right-hand text column, each paragraph separately editable.
+ const tx=8.05, tw=4.85;
+ let yy=0.75;
+ const sections=[
+  ['训练目标',goal.value],
+  ['组织方法',method.value],
+  ['指导要点',coaching.value],
+  ['训练时间',duration.value?`${duration.value} 分钟`:'' ]
+ ];
+ for(const [heading,body] of sections){
+  addText(heading,tx,yy,tw,0.28,{fontSize:15,bold:true});
+  yy+=0.32;
+  const content=String(body||'（未填写）');
+  const lines=Math.max(1,Math.ceil(content.length/27));
+  const hh=Math.min(1.55,Math.max(0.55,lines*0.25));
+  addText(content,tx,yy,tw,hh,{fontSize:12.5,valign:'top',breakLine:false});
+  yy+=hh+0.22;
+ }
+ addText('提示：本 PPT 中的队员、图形、路线和文字均为独立 PowerPoint 元素，可继续编辑。',8.05,6.85,4.9,0.38,{fontSize:9,color:'666666',valign:'top'});
+ try{
+  await pptx.writeFile({fileName:(title.value||'足球训练教案').replace(/[\\/:*?"<>|]/g,'_')+'.pptx'});
+  status.textContent='已导出可编辑 PPT。可在 PowerPoint 中分别选中队员、图形、路线和文字进行修改。';
+ }catch(err){
+  console.error(err);
+  alert('导出失败，请刷新页面后重试。');
+ }
+}
+
 drawField();render();
 </script>
 </body></html>

@@ -105,8 +105,12 @@ function render(){
   } else if(o.kind==='cone'){
    g.append(el('path',{d:'M0 -17 L15 13 L-15 13 Z',fill:'#ff8a24',stroke:'white','stroke-width':2}));
   } else if(o.kind==='goal'){
-   // 按用户提供的俯视图例制作：一条横线，两端各有短竖线，黑色工字形。
+   // 俯视球门：横线与两端短竖线。
    g.append(el('path',{d:'M-30 0 H30 M-30 -15 V15 M30 -15 V15',fill:'none',stroke:'#111','stroke-width':4,'stroke-linecap':'square'}));
+  } else if(o.kind==='rectangle'){
+   g.append(el('rect',{x:-30,y:-20,width:60,height:40,rx:1,fill:'#fff',stroke:'#111','stroke-width':3}));
+  } else if(o.kind==='circle'){
+   g.append(el('circle',{cx:0,cy:0,r:24,fill:'#fff',stroke:'#111','stroke-width':3}));
   } else if(o.kind==='passRoute'||o.kind==='runRoute'){
    const isRun=o.kind==='runRoute';
    const endX=o.x2??220, endY=o.y2??0;
@@ -135,6 +139,8 @@ function render(){
    if(o.kind==='goal'){minX=-38;maxX=38;minY=-23;maxY=23;}
    if(o.kind==='ball'){minX=-18;maxX=18;minY=-18;maxY=18;}
    if(o.kind==='cone'){minX=-20;maxX=20;minY=-22;maxY=18;}
+   if(o.kind==='rectangle'){minX=-37;maxX=37;minY=-27;maxY=27;}
+   if(o.kind==='circle'){minX=-31;maxX=31;minY=-31;maxY=31;}
    if(o.kind==='passRoute'||o.kind==='runRoute'){
     const ex=o.x2??220,ey=o.y2??0;
     minX=Math.min(0,ex)-10;maxX=Math.max(0,ex)+10;
@@ -156,6 +162,7 @@ stage.addEventListener('pointerdown',e=>{
  if(!g)return;
  const id=Number(g.getAttribute('data-id')),o=items.find(a=>a.id===id);if(!o)return;
  selected=id;const pt=pointerPoint(e);
+ const beforeDrag=JSON.stringify({items,attackNo,defendNo});
  if(handle){
   const center={x:o.x,y:o.y};
   const angle=Math.atan2(pt.y-center.y,pt.x-center.x);

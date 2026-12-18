@@ -11,19 +11,22 @@ header{background:var(--dark);color:white;padding:13px 18px;display:flex;align-i
 header strong{font-size:18px}.actions{display:flex;gap:8px;flex-wrap:wrap}
 button,select{border:1px solid #cbd8d0;border-radius:8px;padding:8px 11px;background:white;color:#24372c;cursor:pointer}
 button.primary{background:var(--green);color:white;border-color:var(--green)}
-main{display:grid;grid-template-columns:220px minmax(300px,1fr) 230px;gap:12px;padding:12px;max-width:1500px;margin:auto}
+main{display:grid;grid-template-columns:200px minmax(700px,1fr) 230px;gap:12px;padding:12px;max-width:2400px;margin:auto}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
 h3{margin:0 0 10px;font-size:15px}.group{border-top:1px solid #edf1ee;padding:10px 0}.group:first-of-type{border-top:0}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tool{padding:9px 5px;text-align:center;background:#f8faf8}
 .tool b{display:block;font-size:20px}.hint{font-size:12px;color:#718077}
+#objectList{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;padding:2px}.object-row{min-height:48px}.object-row.active{position:relative;z-index:1;box-shadow:0 0 0 1px #3978db inset}.object-name{min-height:32px;font-weight:600}.object-row .mini{min-width:34px;min-height:32px}.object-row{display:flex;align-items:center;gap:5px;padding:5px;border:1px solid #e2e9e4;border-radius:7px;background:#fbfcfb}.object-row.active{border-color:#3978db;background:#eef4ff}.object-row button{padding:7px 8px;font-size:12px}.object-name{min-height:38px;font-size:13px}.object-name{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.object-row .mini{padding:4px 6px}.edit-handle{cursor:pointer;touch-action:none}.rect-handle{fill:#fff;stroke:#2463c5;stroke-width:2;cursor:nwse-resize;pointer-events:all}.lock-note{font-size:11px;color:#8a6d3b}
 .stage-wrap{min-width:0}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-#stage{width:100%;height:auto;display:block;background:#fff;border:1px solid #d9e0dc;border-radius:10px;touch-action:none;box-shadow:0 2px 8px #183d2b12}
+#stage{width:100%;height:auto;min-height:600px;display:block;background:#fff;border:1px solid #d9e0dc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 2px 8px #183d2b12}
 .field-line{stroke:#fff;stroke-width:2;fill:none;opacity:.9}
-.object{cursor:grab;touch-action:none}.selected{filter:drop-shadow(0 0 4px #8aa7ff)}
+.object{cursor:grab;touch-action:none}.object:active{cursor:grabbing}.object-row button{cursor:pointer}
+/* 缩放图例时保持线条粗细，避免缩小后看不清 */
+.object path,.object line,.object circle,.object rect{vector-effect:non-scaling-stroke}.selected{filter:drop-shadow(0 0 4px #8aa7ff)}
 .symbol{color:#111;font-size:23px!important;font-weight:800}.keeper-symbol{font-size:18px!important}
 .route-preview{font-size:24px!important;color:#111}.route-preview.dashed{text-decoration:none}
 .goal-preview{font-size:23px!important;color:#111}
-.route{stroke:#111;stroke-width:3;fill:none;marker-end:url(#arrowSolid)}
+.info-heading{font-weight:800}.info-body{font-weight:600}.route{stroke:#111;stroke-width:3;fill:none;marker-end:url(#arrowSolid)}
 .route.run{stroke-dasharray:12 10;marker-end:url(#arrowDash)}
 #sizeControl{padding:0;margin:8px 0;width:100%;accent-color:#222}
 input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;margin:5px 0 10px;font:inherit}
@@ -45,58 +48,177 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <button class="tool" data-action="addPlayer" data-value="keeper"><b class="symbol keeper-symbol">GK</b>守门员</button>
 <button class="tool" data-action="addObj" data-value="ball"><b>⚽</b>足球</button>
 <button class="tool" data-action="addObj" data-value="cone"><b>🔺</b>标志盘</button>
-<button class="tool" data-action="addRoute" data-value="runRoute"><b class="route-preview dashed">↝</b>球员移动</button>
+<button class="tool" data-action="addRoute" data-value="runRoute"><b class="route-preview dashed">→</b>球员移动</button>
 <button class="tool" data-action="addRoute" data-value="passRoute"><b class="route-preview">→</b>射门／传球</button>
 <button class="tool" data-action="addObj" data-value="goal"><b class="goal-preview">工</b>球门</button>
 <button class="tool" data-action="addObj" data-value="rectangle"><b>▭</b>矩形</button>
 <button class="tool" data-action="addObj" data-value="circle"><b>○</b>圆形</button>
+<button class="tool" data-action="addObj" data-value="dimension"><b>↔</b>场区尺寸</button>
+<button class="tool" data-action="addObj" data-value="straightLine"><b>―</b>直线</button>
 </div></div>
-<div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小（可缩小至 20%，放大至 1500%）；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
-<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可自由缩放（20%–1500%）和旋转，按 Delete 删除。矩形、圆形导出后仍是独立可编辑图形。</p><button class="full" data-action="deleteSelected">删除选中元素</button></div>
+<div class="group"><h3>选择窗格</h3><p class="hint">新增图例会自动寻找没有被占用的位置，避免完全遮挡已有图例；也可通过下方列表准确选择对象。</p><div id="objectList"></div></div>
+
+<div class="group"><h3>操作提示</h3><p class="hint">添加图例后，直接用鼠标按住图例并拖动即可移动。图例重叠时，先用左侧“选择窗格”点击名称选中目标，再到画布上拖动。选中后可拖动控制点缩放、旋转；按 Delete 删除。</p><button class="full" data-action="deleteSelected">删除选中元素</button></div>
 </aside>
 <section class="panel stage-wrap">
-<div class="toolbar"><label>训练主题 <input id="title" value="训练内容：传接球与跑位" style="width:220px;margin:0 0 0 5px"></label><label>页码 <span id="pageNum">1</span></label></div>
-<svg id="stage" viewBox="0 0 900 560" aria-label="足球战术画布">
+<div class="toolbar"><button data-action="nudge" data-value="up" title="向上微调">↑</button><button data-action="nudge" data-value="down" title="向下微调">↓</button><button data-action="nudge" data-value="left" title="向左微调">←</button><button data-action="nudge" data-value="right" title="向右微调">→</button><label>微调步长 <select id="nudgeStep" style="width:70px;margin:0"><option value="1">1</option><option value="5" selected>5</option><option value="10">10</option></select></label><label>训练主题 <input id="title" value="训练内容：传接球与跑位" style="width:220px;margin:0 0 0 5px"></label><label>页码 <span id="pageNum">1</span></label></div>
+<svg id="stage" viewBox="0 0 1500 760" aria-label="足球战术画布">
 <defs>
 <marker id="arrowSolid" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" fill="#111"/></marker>
 <marker id="arrowDash" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" fill="#111"/></marker>
 </defs>
-<g id="field"></g><g id="items"></g>
+<g id="field"></g><g id="items"></g><g id="infoPanel"></g>
 </svg>
 </section>
 <aside class="panel">
-<h3>训练教案信息</h3>
-<label>训练目标</label><textarea id="goal" placeholder="填写本次训练目标"></textarea>
-<label>组织方法</label><textarea id="method" placeholder="填写人员分组、场地布置和练习流程"></textarea>
+<h3>教案信息设置</h3><button class="full" id="toggleInfoMove" type="button">移动/调整大小：关闭</button><p class="hint">开启后，拖动信息栏空白顶部可移动；拖动右下角圆点可调整整体大小。</p>
+<label>名称</label><input id="lessonName" placeholder="填写训练名称">
+<label>场地</label><input id="venue" placeholder="例如：20m × 20m">
+<label>时间</label><input id="duration" placeholder="例如：8min">
+<label>人数</label><input id="people" placeholder="例如：10人">
+<label>器材</label><textarea id="equipment" placeholder="填写所需器材"></textarea>
+<label>组织</label><textarea id="organization" placeholder="填写人员分组、场地布置和练习流程"></textarea>
 <label>指导要点</label><textarea id="coaching" placeholder="填写教练指导要点"></textarea>
-<label>训练时间（分钟）</label><input id="duration" type="number" value="15" min="1">
+<div class="group"><label>场区尺寸图例文字（先选中画布中的场区尺寸图例）</label><input id="objectText" type="text" value="" placeholder="例如：20m"></div>
 <button class="primary full" data-action="saveLocal">保存本页</button>
-<p class="hint" id="status">数据暂存在当前浏览器。正式云端保存功能尚未接入。</p>
+<p class="hint" id="status">填写内容会同步显示在中间画布右侧，并可随时修改。</p>
 </aside>
 </main>
 <script>
 const svgNS='http://www.w3.org/2000/svg';
-let items=[],selected=null,attackNo=0,defendNo=0,history=[],page=1,drag=null;
+let items=[],selected=null,attackNo=0,defendNo=0,history=[],page=1,drag=null,overlapCycle={key:"",index:0,time:0};
 const stage=document.getElementById('stage'),layer=document.getElementById('items');
 
 function snap(){history.push(JSON.stringify({items,attackNo,defendNo}));if(history.length>40)history.shift()}
 function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
 function drawField(){document.getElementById('field').innerHTML='';}
+function localObjectBounds(o){
+ let x1=-24,y1=-24,x2=24,y2=24;
+ if(['attack','defend','keeper'].includes(o.kind)){x1=-34;y1=-24;x2=34;y2=24;}
+ else if(o.kind==='ball'){x1=-18;y1=-18;x2=18;y2=18;}
+ else if(o.kind==='cone'){x1=-20;y1=-22;x2=20;y2=18;}
+ else if(o.kind==='goal'){x1=-38;y1=-23;x2=38;y2=23;}
+ else if(o.kind==='rectangle'){x1=-(o.w||90)/2-5;y1=-(o.h||60)/2-5;x2=(o.w||90)/2+5;y2=(o.h||60)/2+5;}
+ else if(o.kind==='circle'){x1=-31;y1=-31;x2=31;y2=31;}
+ else if(o.kind==='straightLine'){x1=-(o.length||180)/2-8;x2=(o.length||180)/2+8;y1=-12;y2=12;}
+ else if(o.kind==='dimension'){x1=-(o.length||260)/2-8;x2=(o.length||260)/2+8;y1=-24;y2=24;}
+ else if(o.kind==='passRoute'||o.kind==='runRoute'){
+  const ex=o.x2??240,ey=o.y2??0;x1=Math.min(0,ex)-14;x2=Math.max(0,ex)+14;y1=Math.min(0,ey)-14;y2=Math.max(0,ey)+14;
+ }
+ return {x1,y1,x2,y2};
+}
+function objectBounds(o,x=o.x,y=o.y){
+ const b=localObjectBounds(o),k=o.size||1,a=(o.rotation||0)*Math.PI/180;
+ const corners=[[b.x1,b.y1],[b.x1,b.y2],[b.x2,b.y1],[b.x2,b.y2]].map(([px,py])=>({x:x+(px*k)*Math.cos(a)-(py*k)*Math.sin(a),y:y+(px*k)*Math.sin(a)+(py*k)*Math.cos(a)}));
+ return {left:Math.min(...corners.map(p=>p.x)),right:Math.max(...corners.map(p=>p.x)),top:Math.min(...corners.map(p=>p.y)),bottom:Math.max(...corners.map(p=>p.y))};
+}
+function findOpenPosition(x,y,kind,extra={}){
+ const probe={kind,x:0,y:0,size:1,rotation:0,...extra};
+ const gap=18, minX=45,maxX=1040,minY=42,maxY=718;
+ const candidates=[];
+ // First try nearby positions, then scan the tactical area in a regular grid.
+ for(let yy=minY;yy<=maxY;yy+=58)for(let xx=minX;xx<=maxX;xx+=68)candidates.push({x:xx,y:yy});
+ candidates.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ for(const pos of candidates){
+  const b=objectBounds(probe,pos.x,pos.y);
+  if(b.left<minX||b.right>maxX||b.top<minY||b.bottom>maxY)continue;
+  const clear=items.every(o=>{
+   const q=objectBounds(o),pad=gap;
+   return b.right+pad<=q.left||b.left-pad>=q.right||b.bottom+pad<=q.top||b.top-pad>=q.bottom;
+  });
+  if(clear)return pos;
+ }
+ return null;
+}
+function showNoSpace(){const status=document.getElementById('status');if(status)status.textContent='画布空位不足，无法自动放置新图例。请先移动或删除部分图例，再添加。';}
+
 function addPlayer(kind){
  snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;
  const label=kind==='attack'?`X${attackNo}`:kind==='defend'?String(defendNo).padStart(2,'0'):'GK';
- items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,rotation:0,label});selected=items[items.length-1].id;render();
+ const pos=findOpenPosition(300+Math.random()*250,170+Math.random()*180,kind);
+ if(!pos){history.pop();showNoSpace();return;}
+ items.push({id:Date.now()+Math.random(),kind,x:pos.x,y:pos.y,size:1,rotation:0,label});selected=items[items.length-1].id;render();
 }
 function addObj(kind){
- snap();items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,label:''});selected=items[items.length-1].id;render();
+ const extra=kind==='dimension'?{label:'20m',length:260}:kind==='straightLine'?{length:180}:{};
+ const pos=findOpenPosition(300+Math.random()*250,170+Math.random()*180,kind,extra);
+ if(!pos){showNoSpace();return;}
+ snap();
+ items.push({id:Date.now()+Math.random(),kind,x:pos.x,y:pos.y,size:1,w:90,h:60,rotation:0,hidden:false,locked:false,...extra});
+ selected=items[items.length-1].id;render();
 }
 function addRoute(kind){
- snap();items.push({id:Date.now()+Math.random(),kind,x:260,y:280,x2:240,y2:0,size:1,rotation:0});selected=items[items.length-1].id;render();
+ snap();const pos=findOpenPosition(260+Math.random()*220,180+Math.random()*180,kind,{x2:240,y2:0});if(!pos){history.pop();showNoSpace();return;}items.push({id:Date.now()+Math.random(),kind,x:pos.x,y:pos.y,x2:240,y2:0,size:1,rotation:0,hidden:false,locked:false});selected=items[items.length-1].id;render();
 }
+const infoFields=[['名称','lessonName'],['场地','venue'],['时间','duration'],['人数','people'],['器材','equipment'],['组织','organization'],['指导要点','coaching']];
+function getLessonInfo(){const data={};infoFields.forEach(([label,id])=>{const e=document.getElementById(id);data[id]=e?e.value:'';});return data;}
+function splitInfoValue(value,maxChars){
+ const text=String(value||'').trim();if(!text)return [''];
+ const lines=[];let line='';
+ for(const ch of text){if(ch==='\n'){lines.push(line);line='';continue;}if(line.length>=maxChars){lines.push(line);line=ch;}else line+=ch;}
+ if(line)lines.push(line);return lines;
+}
+let infoPosition={x:1100,y:48};
+let infoScale=1;
+let infoMoveEnabled=false,infoDrag=null;
+function renderInfoPanel(){
+ const panel=document.getElementById('infoPanel');if(!panel)return;panel.innerHTML='';const info=getLessonInfo();
+ const group=el('g',{id:'lessonInfoGroup',transform:`translate(${infoPosition.x},${infoPosition.y}) scale(${infoScale})`,style:infoMoveEnabled?'cursor:move':'cursor:default'});
+ const header=el('rect',{x:-10,y:-30,width:360,height:34,rx:6,fill:infoMoveEnabled?'#dceafe':'#eef2ef',stroke:infoMoveEnabled?'#3978db':'#cbd8d0','stroke-width':1,'data-info-drag':'true'});
+ group.append(header);
+ let y=28;
+ infoFields.forEach(([label,id],index)=>{
+  const value=String(info[id]||'').trim();
+  const row=el('text',{x:0,y,fill:'#111','font-size':21});
+  const head=el('tspan',{'font-weight':'800'});head.textContent=label+'：';row.append(head);
+  const parts=splitInfoValue(value,index<4?23:22);
+  const first=el('tspan',{'font-weight':'600'});first.textContent=parts[0]||'';row.append(first);group.append(row);
+  y+=31;
+  parts.slice(1).forEach(line=>{const continuation=el('text',{x:112,y,fill:'#111','font-size':19,'font-weight':'600'});continuation.textContent=line;group.append(continuation);y+=26;});
+  y+=index===3?9:7;
+ });
+ const bg=el('rect',{x:-10,y:-30,width:360,height:y-8,rx:8,fill:'#ffffff', 'fill-opacity':0.88,stroke:'#9aa9a0','stroke-width':1,'pointer-events':'none'});
+ group.insertBefore(bg,group.firstChild);
+ const resize=el('circle',{cx:350,cy:y-18,r:10,fill:infoMoveEnabled?'#3978db':'#8b9690',stroke:'#fff','stroke-width':2,'data-info-resize':'true',style:infoMoveEnabled?'cursor:nwse-resize':'cursor:default'});
+ group.append(resize);
+ panel.append(group);
+}
+const infoMoveButton=document.getElementById('toggleInfoMove');
+infoMoveButton.addEventListener('click',()=>{infoMoveEnabled=!infoMoveEnabled;infoMoveButton.textContent='移动/调整大小：'+(infoMoveEnabled?'开启':'关闭');renderInfoPanel();});
+stage.addEventListener('pointerdown',e=>{
+ if(!infoMoveEnabled)return;
+ const pt=pointerPoint(e);
+ if(e.target.closest('[data-info-resize]')){infoDrag={resize:true,startX:pt.x,startY:pt.y,startScale:infoScale};stage.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();return;}
+ if(!e.target.closest('[data-info-drag]'))return;
+ infoDrag={dx:pt.x-infoPosition.x,dy:pt.y-infoPosition.y};
+ stage.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();
+});
+stage.addEventListener('pointermove',e=>{
+ if(!infoDrag)return;e.stopImmediatePropagation();const pt=pointerPoint(e);
+ if(infoDrag.resize){const delta=((pt.x-infoDrag.startX)+(pt.y-infoDrag.startY))/2;infoScale=Math.max(.55,Math.min(2.2,infoDrag.startScale+delta/300));}
+ else{infoPosition.x=Math.max(10,Math.min(1450,pt.x-infoDrag.dx));infoPosition.y=Math.max(45,Math.min(730,pt.y-infoDrag.dy));}
+ renderInfoPanel();
+});
+function endInfoDrag(e){if(infoDrag){infoDrag=null;saveLocal();if(e)e.stopImmediatePropagation();}}
+stage.addEventListener('pointerup',endInfoDrag);stage.addEventListener('pointercancel',endInfoDrag);
+
 function render(){
  layer.innerHTML='';
- items.forEach(o=>{
-  const g=el('g',{class:'object '+(selected===o.id?'selected':''),transform:`translate(${o.x},${o.y}) rotate(${o.rotation||0}) scale(${o.size||1})`,'data-id':o.id});
+ const renderItems=items.filter(o=>o.id!==selected).concat(items.filter(o=>o.id===selected));
+ renderItems.forEach(o=>{
+  const g=el('g',{class:'object '+(selected===o.id?'selected':''),style:o.hidden?'display:none':'',transform:`translate(${o.x},${o.y}) rotate(${o.rotation||0}) scale(${o.size||1})`,'data-id':o.id});
+  // 为每个图例添加透明的鼠标命中区域。区域按屏幕像素换算，图例缩得很小时仍然容易抓取。
+  // 放在图形最底层，避免遮挡旋转、缩放控制点。
+  const bounds=localObjectBounds(o);
+  const stageRect=stage.getBoundingClientRect();
+  const stageScale=Math.max(0.05,stageRect.width/1400);
+  const hitPad=28/(stageScale*(o.size||1));
+  g.append(el('rect',{
+   x:bounds.x1-hitPad,y:bounds.y1-hitPad,
+   width:Math.max(1,bounds.x2-bounds.x1+hitPad*2),
+   height:Math.max(1,bounds.y2-bounds.y1+hitPad*2),
+   fill:'transparent',stroke:'none','pointer-events':'all','data-hitbox':'true'
+  }));
   if(['attack','defend','keeper'].includes(o.kind)){
    const t=el('text',{x:0,y:1,fill:'#111','font-size':o.kind==='keeper'?19:25,'font-weight':'800','text-anchor':'middle','dominant-baseline':'middle'});
    t.textContent=o.label;g.append(t);
@@ -109,29 +231,38 @@ function render(){
    // 俯视球门：横线与两端短竖线。
    g.append(el('path',{d:'M-30 0 H30 M-30 -15 V15 M30 -15 V15',fill:'none',stroke:'#111','stroke-width':4,'stroke-linecap':'square'}));
   } else if(o.kind==='rectangle'){
-   g.append(el('rect',{x:-30,y:-20,width:60,height:40,rx:1,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
+   g.append(el('rect',{x:-(o.w||90)/2,y:-(o.h||60)/2,width:o.w||90,height:o.h||60,rx:1,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
   } else if(o.kind==='circle'){
    g.append(el('circle',{cx:0,cy:0,r:24,fill:'#fff',stroke:'#111','stroke-width':0.9,'vector-effect':'non-scaling-stroke'}));
+  } else if(o.kind==='straightLine'){
+   const half=(o.length||180)/2;
+   g.append(el('line',{x1:-half,y1:0,x2:half,y2:0,stroke:'#111','stroke-width':2.5,'stroke-linecap':'butt'}));
+   if(selected===o.id) g.append(el('circle',{cx:half,cy:0,r:6,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'line-end',class:'edit-handle'}));
+  } else if(o.kind==='dimension'){
+   const half=(o.length||260)/2, gap=Math.max(24,(o.label||'20m').length*9+12), tip=half-3, shaftGap=gap/2;
+   // 两端界线、向外箭头和中间文字，整体作为一个可缩放/旋转对象。
+   g.append(el('path',{d:`M${-half} -13 V13 M${half} -13 V13 M${-tip} 0 L${-shaftGap} 0 M${shaftGap} 0 L${tip} 0`,fill:'none',stroke:'#111','stroke-width':2.5}));
+   g.append(el('path',{d:`M${-tip} 0 L${-tip+12} -6 L${-tip+12} 6 Z M${tip} 0 L${tip-12} -6 L${tip-12} 6 Z`,fill:'#111',stroke:'#111','stroke-width':1}));
+   const t=el('text',{x:0,y:1,fill:'#111','font-size':Math.max(12,23/(o.size||1)),'font-weight':'800','text-anchor':'middle','dominant-baseline':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':Math.max(7,7/(o.size||1))});t.textContent=o.label||'20m';g.append(t);
   } else if(o.kind==='passRoute'||o.kind==='runRoute'){
    const isRun=o.kind==='runRoute';
    const endX=o.x2??220, endY=o.y2??0;
-   // 线段和箭头头部分开绘制，确保移动线路一定是明显虚线箭头。
-   const shaft=el('path',{
-    d:`M0 0 L${endX} ${endY}`,
-    fill:'none',stroke:'#111','stroke-width':3,
-    'stroke-linecap':'butt',
-    'stroke-dasharray':isRun?'14 11':'none'
-   });
-   g.append(shaft);
-   const angle=Math.atan2(endY,endX), headLength=15, spread=0.58;
+   // 标准单向箭头：直线连接到箭头根部，末端用两笔组成完整的开放 V 形。
+   const angle=Math.atan2(endY,endX), headLength=10, spread=0.62;
    const bx=endX-headLength*Math.cos(angle), by=endY-headLength*Math.sin(angle);
    const leftX=bx+headLength*spread*Math.sin(angle);
-   const leftY=by-headLength*spread*-Math.cos(angle);
+   const leftY=by-headLength*spread*Math.cos(angle);
    const rightX=bx-headLength*spread*Math.sin(angle);
    const rightY=by+headLength*spread*Math.cos(angle);
    g.append(el('path',{
+    d:`M0 0 L${bx} ${by}`,
+    fill:'none',stroke:'#111','stroke-width':2.5,
+    'stroke-linecap':'butt',
+    'stroke-dasharray':isRun?'14 11':'none'
+   }));
+   g.append(el('path',{
     d:`M${leftX} ${leftY} L${endX} ${endY} L${rightX} ${rightY}`,
-    fill:'none',stroke:'#111','stroke-width':3,
+    fill:'none',stroke:'#111','stroke-width':2.5,
     'stroke-linecap':'round','stroke-linejoin':'round'
    }));
   }
@@ -140,8 +271,10 @@ function render(){
    if(o.kind==='goal'){minX=-38;maxX=38;minY=-23;maxY=23;}
    if(o.kind==='ball'){minX=-18;maxX=18;minY=-18;maxY=18;}
    if(o.kind==='cone'){minX=-20;maxX=20;minY=-22;maxY=18;}
-   if(o.kind==='rectangle'){minX=-37;maxX=37;minY=-27;maxY=27;}
+   if(o.kind==='rectangle'){minX=-(o.w||90)/2-7;maxX=(o.w||90)/2+7;minY=-(o.h||60)/2-7;maxY=(o.h||60)/2+7;}
    if(o.kind==='circle'){minX=-31;maxX=31;minY=-31;maxY=31;}
+   if(o.kind==='straightLine'){minX=-(o.length||180)/2-5;maxX=(o.length||180)/2+5;minY=-9;maxY=9;}
+   if(o.kind==='dimension'){minX=-(o.length||260)/2-5;maxX=(o.length||260)/2+5;minY=-22;maxY=22;}
    if(o.kind==='passRoute'||o.kind==='runRoute'){
     const ex=o.x2??220,ey=o.y2??0;
     minX=Math.min(0,ex)-10;maxX=Math.max(0,ex)+10;
@@ -151,27 +284,69 @@ function render(){
    g.append(el('rect',{x:minX-7,y:minY-7,width:maxX-minX+14,height:maxY-minY+14,fill:'none',stroke:'#3978db','stroke-width':1.5,'stroke-dasharray':'4 3','pointer-events':'none'}));
    g.append(el('path',{d:`M${cx} ${minY-7} L${cx} ${top}`,stroke:'#3978db','stroke-width':1.5,fill:'none','pointer-events':'none'}));
    g.append(el('circle',{cx,cy:top,r:6,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'rotate',class:'edit-handle'}));
-   g.append(el('circle',{cx:hx,cy:hy,r:7,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'resize',class:'edit-handle'}));
+   if(o.kind!=='straightLine') g.append(el('circle',{cx:hx,cy:hy,r:7,fill:'#fff',stroke:'#2463c5','stroke-width':2,'data-handle':'resize',class:'edit-handle'}));
+   if(o.kind==='rectangle'){const hw=(o.w||90)/2,hh=(o.h||60)/2;[['nw',-hw,-hh],['n',0,-hh],['ne',hw,-hh],['e',hw,0],['se',hw,hh],['s',0,hh],['sw',-hw,hh],['w',-hw,0]].forEach(([name,x,y])=>g.append(el('rect',{x:x-5,y:y-5,width:10,height:10,rx:1,class:'rect-handle','data-handle':'rect-'+name})));}
   }
   layer.append(g);
  });
+ renderObjectList();
+ renderInfoPanel();
 }
+function objectLabel(o){return ({attack:'进攻队员 '+(o.label||''),defend:'防守队员 '+(o.label||''),keeper:'守门员',ball:'足球',cone:'标志盘',goal:'球门',rectangle:'矩形',circle:'圆形',dimension:'场区尺寸标注 '+(o.label||''),straightLine:'直线',passRoute:'传球／射门路线',runRoute:'跑动路线'})[o.kind]||o.kind;}
+let dimensionEditingId=null;
+function renderObjectList(){const textInput=document.getElementById('objectText');const current=items.find(o=>o.id===selected);if(current&&current.kind==='dimension')dimensionEditingId=current.id;if(textInput){textInput.disabled=false;textInput.placeholder=current&&current.kind==='dimension'?'输入尺寸文字，例如：30m':'请先选中场区尺寸图例';if(document.activeElement!==textInput)textInput.value=current&&current.kind==='dimension'?(current.label||''):'';}const box=document.getElementById('objectList');if(!box)return;box.innerHTML='';if(!items.length){box.innerHTML='<div class="hint">暂无对象</div>';return;}items.slice().reverse().forEach(o=>{const row=document.createElement('div');row.className='object-row'+(selected===o.id?' active':'');const name=document.createElement('button');name.className='object-name';name.textContent=objectLabel(o);name.title='点击选择对象';name.addEventListener('click',()=>{selected=o.id;if(o.kind==='dimension')dimensionEditingId=o.id;render();const active=document.querySelector('#objectList .object-row.active');if(active)active.scrollIntoView({block:'nearest'});});const vis=document.createElement('button');vis.className='mini';vis.textContent=o.hidden?'显示':'隐藏';vis.addEventListener('click',()=>{snap();o.hidden=!o.hidden;render()});const lock=document.createElement('button');lock.className='mini';lock.textContent=o.locked?'解锁':'锁定';lock.addEventListener('click',()=>{snap();o.locked=!o.locked;render()});const up=document.createElement('button');up.className='mini';up.textContent='↑';up.addEventListener('click',()=>moveLayer(o.id,1));const down=document.createElement('button');down.className='mini';down.textContent='↓';down.addEventListener('click',()=>moveLayer(o.id,-1));row.append(name,vis,lock,up,down);box.append(row);});}
+function moveLayer(id,delta){const i=items.findIndex(o=>o.id===id),j=Math.max(0,Math.min(items.length-1,i+delta));if(i<0||i===j)return;snap();const [o]=items.splice(i,1);items.splice(j,0,o);selected=id;render();}
+
 function pointerPoint(e){let p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())}
 stage.addEventListener('pointerdown',e=>{
- const handle=e.target.closest('[data-handle]');
- const g=e.target.closest('[data-id]');
- if(!g)return;
- const id=Number(g.getAttribute('data-id')),o=items.find(a=>a.id===id);if(!o)return;
- selected=id;const pt=pointerPoint(e);
- const beforeDrag=JSON.stringify({items,attackNo,defendNo});
- if(handle){
-  const center={x:o.x,y:o.y};
-  const angle=Math.atan2(pt.y-center.y,pt.x-center.x);
-  const distance=Math.hypot(pt.x-center.x,pt.y-center.y)||1;
-  drag={o,mode:handle.getAttribute('data-handle'),startAngle:angle,startDistance:distance,startRotation:o.rotation||0,startSize:o.size||1,before:beforeDrag};
- }else{
-  drag={o,mode:'move',dx:pt.x-o.x,dy:pt.y-o.y,before:beforeDrag};
+ const pt=pointerPoint(e);
+ const directHandle=e.target.closest('[data-handle]');
+ const directGroup=directHandle&&directHandle.closest('[data-id]');
+ // Use one consistent coordinate system: pt and getCTM() are both SVG user-space.
+ // The previous code mixed SVG coordinates with screen coordinates, causing missed hits on mobile/resized canvases.
+ const hits=[];
+ [...items].reverse().forEach(o=>{
+  if(o.hidden)return;
+  const node=layer.querySelector(`[data-id="${o.id}"]`);if(!node)return;
+  try{
+   const q=pt.matrixTransform(node.getCTM().inverse());
+   // 使用图例自身的逻辑边界，而不是 SVG 当前绘制边界；控制点和透明抓取区不会干扰计算。
+   const b=localObjectBounds(o);
+   const screen=node.getScreenCTM();
+   const scaleX=Math.max(0.01,Math.hypot(screen.a,screen.b));
+   const scaleY=Math.max(0.01,Math.hypot(screen.c,screen.d));
+   // 至少提供约 28 CSS 像素的抓取余量，图例缩小后也不需要点中细小线条。
+   const padX=28/scaleX, padY=28/scaleY;
+   if(q.x>=b.x1-padX&&q.x<=b.x2+padX&&q.y>=b.y1-padY&&q.y<=b.y2+padY)hits.push(o);
+  }catch(_){}
+ });
+ // 选中对象优先：重叠时不会每次拖动都跳到另一个图例。
+ // 若要移动被遮挡的对象，先用左侧选择窗格点选名称，再直接在画布拖动。
+ if(directHandle&&directGroup){
+  const owner=items.find(o=>String(o.id)===directGroup.getAttribute('data-id'));
+  if(owner&&!owner.hidden){hits.length=0;hits.push(owner);}
  }
+ let o;
+ if(directHandle){
+  o=hits[0];
+ }else{
+  o=hits.find(x=>x.id===selected)||hits[0];
+ }
+ if(!o)return;
+ selected=o.id;if(o.kind==='dimension')dimensionEditingId=o.id;const statusEl=document.getElementById('status');if(statusEl&&hits.length>1)statusEl.textContent=`重叠区域：已选中第 ${overlapCycle.index+1}/${hits.length} 个图例（连续点击可切换）`;const g=layer.querySelector(`[data-id="${o.id}"]`),handle=directHandle;
+ const beforeDrag=JSON.stringify({items,attackNo,defendNo});
+ if(handle&&handle.getAttribute('data-handle').startsWith('rect-')&&o.kind==='rectangle'){
+  const name=handle.getAttribute('data-handle').slice(5),parts={nw:[-1,-1],n:[0,-1],ne:[1,-1],e:[1,0],se:[1,1],s:[0,1],sw:[-1,1],w:[-1,0]},[dx,dy]=parts[name];
+  const rad=-(o.rotation||0)*Math.PI/180,rx=(pt.x-o.x)*Math.cos(rad)-(pt.y-o.y)*Math.sin(rad),ry=(pt.x-o.x)*Math.sin(rad)+(pt.y-o.y)*Math.cos(rad);
+  drag={o,mode:'rectResize',dx,dy,startX:rx,startY:ry,startW:o.w||90,startH:o.h||60,before:beforeDrag};
+ }else if(handle&&handle.getAttribute('data-handle')==='line-end'&&o.kind==='straightLine'){
+  const a=(o.rotation||0)*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),half=(o.length||180)/2;
+  const anchor={x:o.x-half*ux,y:o.y-half*uy};
+  drag={o,mode:'lineResize',anchor,ux,uy,before:beforeDrag};
+ }else if(handle){
+  const center={x:o.x,y:o.y},angle=Math.atan2(pt.y-center.y,pt.x-center.x),distance=Math.hypot(pt.x-center.x,pt.y-center.y)||1;
+  drag={o,mode:handle.getAttribute('data-handle'),startAngle:angle,startDistance:distance,startRotation:o.rotation||0,startSize:o.size||1,before:beforeDrag};
+ }else{drag={o,mode:'move',dx:pt.x-o.x,dy:pt.y-o.y,before:beforeDrag};}
  stage.setPointerCapture(e.pointerId);render();e.preventDefault();
 });
 stage.addEventListener('pointermove',e=>{
@@ -179,6 +354,15 @@ stage.addEventListener('pointermove',e=>{
  const pt=pointerPoint(e);
  if(drag.mode==='move'){
   drag.o.x=pt.x-drag.dx;drag.o.y=pt.y-drag.dy;
+ }else if(drag.mode==='rectResize'){
+  const rad=-(drag.o.rotation||0)*Math.PI/180,dx=(pt.x-drag.o.x)*Math.cos(rad)-(pt.y-drag.o.y)*Math.sin(rad),dy=(pt.x-drag.o.x)*Math.sin(rad)+(pt.y-drag.o.y)*Math.cos(rad);
+  const dw=(dx-drag.startX)*drag.dx,dh=(dy-drag.startY)*drag.dy;drag.o.w=Math.max(8,drag.startW+dw);drag.o.h=Math.max(8,drag.startH+dh);
+ }else if(drag.mode==='lineResize'){
+  const projected=(pt.x-drag.anchor.x)*drag.ux+(pt.y-drag.anchor.y)*drag.uy;
+  const length=Math.max(20,projected);
+  drag.o.length=length;
+  drag.o.x=drag.anchor.x+drag.ux*length/2;
+  drag.o.y=drag.anchor.y+drag.uy*length/2;
  }else if(drag.mode==='resize'){
   const d=Math.hypot(pt.x-drag.o.x,pt.y-drag.o.y);
   drag.o.size=Math.max(.2,Math.min(15,drag.startSize*d/drag.startDistance));
@@ -191,17 +375,22 @@ stage.addEventListener('pointermove',e=>{
 });
 stage.addEventListener('pointerup',()=>{if(drag){history.push(drag.before);if(history.length>40)history.shift();drag=null}});
 stage.addEventListener('pointercancel',()=>{if(drag){history.push(drag.before);if(history.length>40)history.shift();drag=null}});
+function nudgeSelected(direction){
+ const o=items.find(x=>x.id===selected);if(!o)return;
+ const step=Number(document.getElementById('nudgeStep')?.value||5);snap();
+ if(direction==='up')o.y-=step;else if(direction==='down')o.y+=step;else if(direction==='left')o.x-=step;else if(direction==='right')o.x+=step;
+ render();
+}
 function deleteSelected(){if(selected!==null){snap();items=items.filter(o=>o.id!==selected);selected=null;render()}}
 function undo(){
  const state=history.pop();if(state){const parsed=JSON.parse(state);items=Array.isArray(parsed)?parsed:parsed.items; if(!Array.isArray(parsed)){attackNo=parsed.attackNo||0;defendNo=parsed.defendNo||0;}selected=null;render()}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}});
 function saveLocal(){
- const titleEl=document.getElementById('title'), goalEl=document.getElementById('goal'), methodEl=document.getElementById('method'), coachingEl=document.getElementById('coaching'), durationEl=document.getElementById('duration');
- const data={items,attackNo,defendNo,page,title:titleEl.value,goal:goalEl.value,method:methodEl.value,coaching:coachingEl.value,duration:durationEl.value};
+ const data={items,attackNo,defendNo,page,infoPosition,infoScale,title:document.getElementById('title').value,lessonInfo:getLessonInfo()};
  localStorage.setItem('footballLessonDraft',JSON.stringify(data));document.getElementById('status').textContent='已保存到本机浏览器。';
 }
-function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;document.getElementById('pageNum').textContent=page;document.getElementById('title').value='训练内容：新训练';document.getElementById('goal').value='';document.getElementById('method').value='';document.getElementById('coaching').value='';document.getElementById('duration').value=15;render()}
+function addPage(){saveLocal();page++;items=[];selected=null;attackNo=0;defendNo=0;document.getElementById('pageNum').textContent=page;document.getElementById('title').value='训练内容：新训练';['lessonName','venue','duration','people','equipment','organization','coaching'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});render()}
 
 async function exportPpt(){
  const titleEl=document.getElementById('title');
@@ -219,8 +408,8 @@ async function exportPpt(){
  const slide=pptx.addSlide();
  slide.background={color:'FFFFFF'};
  const SW=13.333, SH=7.5;
- const left=0.35, top=0.55, fieldW=7.25, fieldH=5.9;
- const sx=fieldW/900, sy=fieldH/560, scale=Math.min(sx,sy);
+ const left=0.35, top=0.55, fieldW=8.15, fieldH=6.25;
+ const sx=fieldW/1040, sy=fieldH/760, scale=Math.min(sx,sy);
  const X=v=>left+v*scale, Y=v=>top+v*scale, S=v=>v*scale;
  const addText=(txt,x,y,w,h,opts={})=>slide.addText(String(txt??''),{
   x,y,w,h,fontFace:'Microsoft YaHei',fontSize:opts.fontSize||14,
@@ -240,7 +429,7 @@ async function exportPpt(){
   if(['attack','defend','keeper'].includes(o.kind)){
    addText(o.label||'',cx-0.42*k,cy-0.22*k,0.84*k,0.44*k,{fontSize:(o.kind==='keeper'?16:18)*k,bold:true,align:'center',rotate:rot});
   }else if(o.kind==='rectangle'){
-   slide.addShape(pptx.ShapeType.rect,{x:cx-px(30),y:cy-py(20),w:px(60),h:py(40),rotate:rot,line:{color:'222222',width:0.6},fill:{color:'FFFFFF',transparency:100}});
+   slide.addShape(pptx.ShapeType.rect,{x:cx-px((o.w||90)/2),y:cy-py((o.h||60)/2),w:px(o.w||90),h:py(o.h||60),rotate:rot,line:{color:'222222',width:0.6},fill:{color:'FFFFFF',transparency:100}});
   }else if(o.kind==='circle'){
    slide.addShape(pptx.ShapeType.ellipse,{x:cx-px(24),y:cy-py(24),w:px(48),h:py(48),rotate:rot,line:{color:'222222',width:0.6},fill:{color:'FFFFFF',transparency:100}});
   }else if(o.kind==='ball'){
@@ -252,30 +441,43 @@ async function exportPpt(){
    slide.addShape(pptx.ShapeType.line,{x:cx-px(30),y:cy,w:px(60),h:0,line:{color:'222222',width:1.2}});
    slide.addShape(pptx.ShapeType.line,{x:cx-px(30),y:cy-py(15),w:0,h:py(30),line:{color:'222222',width:1.2}});
    slide.addShape(pptx.ShapeType.line,{x:cx+px(30),y:cy-py(15),w:0,h:py(30),line:{color:'222222',width:1.2}});
+  }else if(o.kind==='straightLine'||o.kind==='dimension'){
+   const angle=rot*Math.PI/180, c=Math.cos(angle), sn=Math.sin(angle);
+   const pt=(lx,ly)=>({x:cx+S((lx*c-ly*sn)*k),y:cy+S((lx*sn+ly*c)*k)});
+   const addSeg=(a,b,opts={})=>{const dx=b.x-a.x,dy=b.y-a.y;slide.addShape(pptx.ShapeType.line,{x:a.x,y:a.y,w:dx,h:dy,line:{color:'222222',width:1.0,...opts}});};
+   if(o.kind==='straightLine'){
+    const half=(o.length||180)/2;addSeg(pt(-half,0),pt(half,0),{width:1.2});
+   }else{
+    const half=(o.length||260)/2,gap=Math.max(24,(o.label||'20m').length*9+12),tip=half-3,sg=gap/2;
+    addSeg(pt(-half,-13),pt(-half,13),{width:1.0});addSeg(pt(half,-13),pt(half,13),{width:1.0});
+    addSeg(pt(-tip,0),pt(-sg,0),{width:1.2});addSeg(pt(sg,0),pt(tip,0),{width:1.2});
+    const arrow=6;
+    addSeg(pt(-tip,0),pt(-tip+12,-arrow),{width:1.2});addSeg(pt(-tip,0),pt(-tip+12,arrow),{width:1.2});
+    addSeg(pt(tip,0),pt(tip-12,-arrow),{width:1.2});addSeg(pt(tip,0),pt(tip-12,arrow),{width:1.2});
+    const labelPos=pt(0,0);addText(o.label||'20m',labelPos.x-S(gap*k/2),labelPos.y-S(14*k),S(gap*k),S(28*k),{fontSize:16*k,bold:true,align:'center',rotate:rot});
+   }
   }else if(o.kind==='passRoute'||o.kind==='runRoute'){
    const ex=o.x2??220, ey=o.y2??0;
-   slide.addShape(pptx.ShapeType.line,{x:cx,y:cy,w:S(ex*k),h:S(ey*k),line:{color:'222222',width:1.2,dash:o.kind==='runRoute'?'dash':'solid',endArrowType:'triangle'}});
+   const angle=Math.atan2(ey,ex), headLength=10, spread=0.62;
+   const bx=ex-headLength*Math.cos(angle), by=ey-headLength*Math.sin(angle);
+   const lx=bx+headLength*spread*Math.sin(angle), ly=by-headLength*spread*Math.cos(angle);
+   const rx=bx-headLength*spread*Math.sin(angle), ry=by+headLength*spread*Math.cos(angle);
+   slide.addShape(pptx.ShapeType.line,{x:cx,y:cy,w:S(bx*k),h:S(by*k),line:{color:'222222',width:1.0,dash:o.kind==='runRoute'?'dash':'solid'}});
+   slide.addShape(pptx.ShapeType.line,{x:X(o.x+lx*k),y:Y(o.y+ly*k),w:S((ex-lx)*k),h:S((ey-ly)*k),line:{color:'222222',width:1.0}});
+   slide.addShape(pptx.ShapeType.line,{x:X(o.x+ex*k),y:Y(o.y+ey*k),w:S((rx-ex)*k),h:S((ry-ey)*k),line:{color:'222222',width:1.0}});
   }
  }
- // Right-hand text column, each paragraph separately editable.
- const tx=8.05, tw=4.85;
- let yy=0.75;
- const sections=[
-  ['训练目标',document.getElementById('goal').value],
-  ['组织方法',document.getElementById('method').value],
-  ['指导要点',document.getElementById('coaching').value],
-  ['训练时间',document.getElementById('duration').value?`${document.getElementById('duration').value} 分钟`:'' ]
- ];
- for(const [heading,body] of sections){
-  addText(heading,tx,yy,tw,0.28,{fontSize:15,bold:true});
-  yy+=0.32;
-  const content=String(body||'（未填写）');
-  const lines=Math.max(1,Math.ceil(content.length/27));
-  const hh=Math.min(1.55,Math.max(0.55,lines*0.25));
-  addText(content,tx,yy,tw,hh,{fontSize:12.5,valign:'top',breakLine:false});
-  yy+=hh+0.22;
+ // Right-hand training information, each entry remains independently editable in PowerPoint.
+ const tx=9.0, tw=4.0;let yy=0.62;const info=getLessonInfo();
+ const pptSections=[['名称',info.lessonName],['场地',info.venue],['时间',info.duration],['人数',info.people],['器材',info.equipment],['组织',info.organization],['指导要点',info.coaching]];
+ for(const [heading,body] of pptSections){
+  const content=String(body||'');
+  const lines=Math.max(1,Math.ceil(content.length/38));
+  const hh=Math.min(1.0,Math.max(0.28,lines*0.22));
+  addText(heading+'：'+content,tx,yy,tw,hh,{fontSize:11.5,bold:false,valign:'top',breakLine:false});
+  yy+=hh+0.10;
  }
- addText('提示：本 PPT 中的队员、图形、路线和文字均为独立 PowerPoint 元素，可继续编辑。',8.05,6.85,4.9,0.38,{fontSize:9,color:'666666',valign:'top'});
+ addText('提示：本 PPT 中的队员、图形、路线和文字均为独立 PowerPoint 元素，可继续编辑。',9.0,6.85,4.0,0.38,{fontSize:9,color:'666666',valign:'top'});
  try{
   await pptx.writeFile({fileName:(titleEl.value||'足球训练教案').replace(/[\\/:*?"<>|]/g,'_')+'.pptx'});
   document.getElementById('status').textContent='已导出可编辑 PPT。可在 PowerPoint 中分别选中队员、图形、路线和文字进行修改。';
@@ -284,6 +486,34 @@ async function exportPpt(){
   alert('导出失败，请刷新页面后重试。');
  }
 }
+
+let dimensionEditSnapshotTaken=false;
+const dimensionTextInput=document.getElementById('objectText');
+dimensionTextInput.addEventListener('focus',()=>{dimensionEditSnapshotTaken=false;});
+function applyDimensionText(value){
+ let o=items.find(x=>x.id===dimensionEditingId);
+ if(!o||o.kind!=='dimension') o=items.find(x=>x.id===selected&&x.kind==='dimension');
+ if(!o){
+  const status=document.getElementById('status');
+  if(status)status.textContent='请先在画布或选择窗格中点击选中“场区尺寸”图例，再修改文字。';
+  return false;
+ }
+ dimensionEditingId=o.id;
+ if(!dimensionEditSnapshotTaken){snap();dimensionEditSnapshotTaken=true;}
+ o.label=value;
+ // 只更新当前尺寸对象的 SVG 文字，不重绘整个画布，避免输入焦点和内容丢失。
+ const group=layer.querySelector(`[data-id=\"${o.id}\"]`);
+ const svgText=group&&group.querySelector('text');
+ if(svgText)svgText.textContent=value;
+ const row=[...document.querySelectorAll('#objectList .object-row')].find(r=>r.querySelector('.object-name')?.textContent.startsWith('场区尺寸标注'));
+ if(row){const name=row.querySelector('.object-name');if(name)name.textContent='场区尺寸标注 '+value;}
+ return true;
+}
+dimensionTextInput.addEventListener('input',e=>applyDimensionText(e.target.value));
+dimensionTextInput.addEventListener('change',e=>applyDimensionText(e.target.value));
+dimensionTextInput.addEventListener('blur',()=>{dimensionEditSnapshotTaken=false;});
+// Mirror edits in the right panel to the information column on the drawing canvas.
+infoFields.forEach(([label,id])=>{const field=document.getElementById(id);if(field)field.addEventListener('input',renderInfoPanel);});
 
 // Reliable delegated click handling for desktop and mobile browsers.
 document.addEventListener('click',function(event){
@@ -299,6 +529,7 @@ document.addEventListener('click',function(event){
   else if(action==='saveLocal')saveLocal();
   else if(action==='exportPpt')exportPpt();
   else if(action==='deleteSelected')deleteSelected();
+   else if(action==='nudge')nudgeSelected(value);
  }catch(error){
   console.error('教案工具操作失败：',error);
   const statusEl=document.getElementById('status');
@@ -311,6 +542,6 @@ window.addEventListener('error',function(event){
  if(statusEl)statusEl.textContent='页面脚本出现错误，请刷新页面；如持续出现，请联系维护者。';
 });
 
-drawField();render();
+drawField();render();renderInfoPanel();
 </script>
 </body></html>

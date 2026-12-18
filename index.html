@@ -34,25 +34,25 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 </head>
 <body>
 <header><strong>⚽ 足球教练员教案制作工具</strong><div class="actions">
-<button onclick="addPage()">＋ 新训练页</button><button onclick="undo()">撤销</button><button onclick="saveLocal()">保存</button><button class="primary" onclick="exportPpt()">导出教案 PPT</button>
+<button data-action="addPage">＋ 新训练页</button><button data-action="undo">撤销</button><button data-action="saveLocal">保存</button><button class="primary" data-action="exportPpt">导出教案 PPT</button>
 </div></header>
 <main>
 <aside class="panel">
 <h3>战术图例</h3>
 <div class="group"><div class="tools">
-<button class="tool" onclick="addPlayer('attack')"><b class="symbol">X</b>进攻队员</button>
-<button class="tool" onclick="addPlayer('defend')"><b class="symbol">O</b>防守队员</button>
-<button class="tool" onclick="addPlayer('keeper')"><b class="symbol keeper-symbol">GK</b>守门员</button>
-<button class="tool" onclick="addObj('ball')"><b>⚽</b>足球</button>
-<button class="tool" onclick="addObj('cone')"><b>🔺</b>标志盘</button>
-<button class="tool" onclick="addRoute('runRoute')"><b class="route-preview dashed">↝</b>球员移动</button>
-<button class="tool" onclick="addRoute('passRoute')"><b class="route-preview">→</b>射门／传球</button>
-<button class="tool" onclick="addObj('goal')"><b class="goal-preview">工</b>球门</button>
-<button class="tool" onclick="addObj('rectangle')"><b>▭</b>矩形</button>
-<button class="tool" onclick="addObj('circle')"><b>○</b>圆形</button>
+<button class="tool" data-action="addPlayer" data-value="attack"><b class="symbol">X</b>进攻队员</button>
+<button class="tool" data-action="addPlayer" data-value="defend"><b class="symbol">O</b>防守队员</button>
+<button class="tool" data-action="addPlayer" data-value="keeper"><b class="symbol keeper-symbol">GK</b>守门员</button>
+<button class="tool" data-action="addObj" data-value="ball"><b>⚽</b>足球</button>
+<button class="tool" data-action="addObj" data-value="cone"><b>🔺</b>标志盘</button>
+<button class="tool" data-action="addRoute" data-value="runRoute"><b class="route-preview dashed">↝</b>球员移动</button>
+<button class="tool" data-action="addRoute" data-value="passRoute"><b class="route-preview">→</b>射门／传球</button>
+<button class="tool" data-action="addObj" data-value="goal"><b class="goal-preview">工</b>球门</button>
+<button class="tool" data-action="addObj" data-value="rectangle"><b>▭</b>矩形</button>
+<button class="tool" data-action="addObj" data-value="circle"><b>○</b>圆形</button>
 </div></div>
 <div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小（可缩小至 20%，放大至 1500%）；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
-<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可自由缩放（20%–1500%）和旋转，按 Delete 删除。矩形、圆形导出后仍是独立可编辑图形。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
+<div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可自由缩放（20%–1500%）和旋转，按 Delete 删除。矩形、圆形导出后仍是独立可编辑图形。</p><button class="full" data-action="deleteSelected">删除选中元素</button></div>
 </aside>
 <section class="panel stage-wrap">
 <div class="toolbar"><label>训练主题 <input id="title" value="训练内容：传接球与跑位" style="width:220px;margin:0 0 0 5px"></label><label>页码 <span id="pageNum">1</span></label></div>
@@ -70,7 +70,7 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <label>组织方法</label><textarea id="method" placeholder="填写人员分组、场地布置和练习流程"></textarea>
 <label>指导要点</label><textarea id="coaching" placeholder="填写教练指导要点"></textarea>
 <label>训练时间（分钟）</label><input id="duration" type="number" value="15" min="1">
-<button class="primary full" onclick="saveLocal()">保存本页</button>
+<button class="primary full" data-action="saveLocal">保存本页</button>
 <p class="hint" id="status">数据暂存在当前浏览器。正式云端保存功能尚未接入。</p>
 </aside>
 </main>
@@ -284,6 +284,32 @@ async function exportPpt(){
   alert('导出失败，请刷新页面后重试。');
  }
 }
+
+// Reliable delegated click handling for desktop and mobile browsers.
+document.addEventListener('click',function(event){
+ const button=event.target.closest('button[data-action]');
+ if(!button)return;
+ const action=button.dataset.action, value=button.dataset.value;
+ try{
+  if(action==='addPlayer')addPlayer(value);
+  else if(action==='addObj')addObj(value);
+  else if(action==='addRoute')addRoute(value);
+  else if(action==='addPage')addPage();
+  else if(action==='undo')undo();
+  else if(action==='saveLocal')saveLocal();
+  else if(action==='exportPpt')exportPpt();
+  else if(action==='deleteSelected')deleteSelected();
+ }catch(error){
+  console.error('教案工具操作失败：',error);
+  const statusEl=document.getElementById('status');
+  if(statusEl)statusEl.textContent='操作失败：'+(error.message||'请刷新页面后重试');
+ }
+});
+window.addEventListener('error',function(event){
+ console.error('页面脚本错误：',event.error||event.message);
+ const statusEl=document.getElementById('status');
+ if(statusEl)statusEl.textContent='页面脚本出现错误，请刷新页面；如持续出现，请联系维护者。';
+});
 
 drawField();render();
 </script>

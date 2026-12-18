@@ -47,6 +47,8 @@ textarea{min-height:90px;resize:vertical}.full{width:100%}
 <button class="tool" onclick="addRoute('runRoute')"><b class="route-preview dashed">↝</b>球员移动</button>
 <button class="tool" onclick="addRoute('passRoute')"><b class="route-preview">→</b>射门／传球</button>
 <button class="tool" onclick="addObj('goal')"><b class="goal-preview">工</b>球门</button>
+<button class="tool" onclick="addObj('rectangle')"><b>▭</b>矩形</button>
+<button class="tool" onclick="addObj('circle')"><b>○</b>圆形</button>
 </div></div>
 <div class="group"><h3>鼠标直接调整</h3><p class="hint">选中画布中的图例后，拖动图例可移动；拖动右下角圆点可调整大小；拖动上方圆点可旋转。不需要使用额外滑块。</p></div>
 <div class="group"><h3>操作提示</h3><p class="hint">点击左侧图例添加元素。拖动画布中的元素可调整位置。选中元素后可调整大小和旋转角度，按 Delete 删除。</p><button class="full" onclick="deleteSelected()">删除选中元素</button></div>
@@ -81,7 +83,8 @@ function el(tag,attrs={}){let n=document.createElementNS(svgNS,tag);Object.entri
 function drawField(){document.getElementById('field').innerHTML='';}
 function addPlayer(kind){
  snap();if(kind==='attack')attackNo++;if(kind==='defend')defendNo++;
- items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,label:kind==='attack'?'X':kind==='defend'?'O':'GK'});selected=items[items.length-1].id;render();
+ const label=kind==='attack'?String(attackNo):kind==='defend'?String(defendNo):'GK';
+ items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,rotation:0,label});selected=items[items.length-1].id;render();
 }
 function addObj(kind){
  snap();items.push({id:Date.now()+Math.random(),kind,x:300+Math.random()*250,y:170+Math.random()*180,size:1,label:''});selected=items[items.length-1].id;render();
@@ -157,9 +160,9 @@ stage.addEventListener('pointerdown',e=>{
   const center={x:o.x,y:o.y};
   const angle=Math.atan2(pt.y-center.y,pt.x-center.x);
   const distance=Math.hypot(pt.x-center.x,pt.y-center.y)||1;
-  drag={o,mode:handle.getAttribute('data-handle'),startAngle:angle,startDistance:distance,startRotation:o.rotation||0,startSize:o.size||1};
+  drag={o,mode:handle.getAttribute('data-handle'),startAngle:angle,startDistance:distance,startRotation:o.rotation||0,startSize:o.size||1,before:beforeDrag};
  }else{
-  drag={o,mode:'move',dx:pt.x-o.x,dy:pt.y-o.y};
+  drag={o,mode:'move',dx:pt.x-o.x,dy:pt.y-o.y,before:beforeDrag};
  }
  stage.setPointerCapture(e.pointerId);render();e.preventDefault();
 });
@@ -178,8 +181,8 @@ stage.addEventListener('pointermove',e=>{
  }
  render();
 });
-stage.addEventListener('pointerup',()=>{if(drag){snap();drag=null}});
-stage.addEventListener('pointercancel',()=>{if(drag){snap();drag=null}});
+stage.addEventListener('pointerup',()=>{if(drag){history.push(drag.before);if(history.length>40)history.shift();drag=null}});
+stage.addEventListener('pointercancel',()=>{if(drag){history.push(drag.before);if(history.length>40)history.shift();drag=null}});
 function deleteSelected(){if(selected!==null){snap();items=items.filter(o=>o.id!==selected);selected=null;render()}}
 function undo(){
  const state=history.pop();if(state){const parsed=JSON.parse(state);items=Array.isArray(parsed)?parsed:parsed.items; if(!Array.isArray(parsed)){attackNo=parsed.attackNo||0;defendNo=parsed.defendNo||0;}selected=null;render()}
